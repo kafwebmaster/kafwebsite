@@ -488,6 +488,13 @@
       "required": false
     },
     {
+      "fieldId": "main_visualShow",
+      "name": "トップのメインビジュアルの表示",
+      "kind": "boolean",
+      "description": "オフにすると、トップページのメインビジュアル(上から 2 番目の画像)が消えます。次の大会のバナーができるまで、募集フライヤーと同じ内容の画像が連なって見えるのを避けるための一時非表示用。アートラウンジページ側の画像には影響しません。通常はオン。",
+      "required": false
+    },
+    {
       "fieldId": "site_aboutText",
       "name": "KAFとは(ロゴ下の文章)",
       "kind": "textArea",
