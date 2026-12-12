@@ -136,6 +136,9 @@ export const FIELD_MAP = {
         // 「イベント開催情報」ページ (kaf_mmg.html)。オフにするとメニュー項目・トップのボタンを隠し、
         // URL への直接アクセスはトップへ 302 (postbuild-redirects)。詳細がまとまるまでの一時非公開用
         eventInfoPage: 'event_infoPageShow',
+        // トップページのメインビジュアル (上から 2 番目の画像)。次の大会のバナーができるまで、
+        // 募集フライヤーと同じ内容の画像が連なって見えるのを避けるための一時非表示用
+        mainVisual: 'main_visualShow',
     },
 };
 
