@@ -300,6 +300,7 @@
   },
   "visibility": {
     "eventInfoPage": true,
+    "mainVisual": true,
     "mediaEventInfo": false
   },
   "contests": [

@@ -47,6 +47,7 @@ const mainVisualExternal = /^https?:\/\//i.test(mainVisualLink);
         </header>
 
         <main>
+{data.visibility.mainVisual !== false && (
             <section class="c">
 {mainVisualLink ? (
                 <a href={mainVisualLink} class="main-visual-link" target={mainVisualExternal ? '_blank' : undefined} rel={mainVisualExternal ? 'noopener' : undefined} data-href-field="links.mainVisual">
@@ -56,6 +57,7 @@ const mainVisualExternal = /^https?:\/\//i.test(mainVisualLink);
                 <img src={data.images.mainVisual} alt={data.edition.displayName} data-src-field="images.mainVisual" data-alt-field="edition.displayName">
 )}
             </section>
+)}
 
 
             <section class="bg1">

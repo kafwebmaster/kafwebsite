@@ -23,6 +23,7 @@ const RENAMES = {
     'images.entryThumbnail': 'images_entryThumb',
     'marche.displayName': 'marche_name',
     'visibility.eventInfoPage': 'event_infoPageShow',
+    'visibility.mainVisual': 'main_visualShow',
     'siteText.about': 'site_aboutText',
     'links.mainVisual': 'link_mainVisual',
     // KAF7 対応で追加したフィールド
