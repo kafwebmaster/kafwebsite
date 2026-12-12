@@ -3,6 +3,7 @@ import DevBanner from '../../components/DevBanner.astro';
 import HeaderSub from '../../components/HeaderSub.astro';
 import Menubar from '../../components/Menubar.astro';
 import Footer from '../../components/Footer.astro';
+import ProfileMore from '../../components/ProfileMore.astro';
 import { getSiteData, getArchiveIndex } from '../../lib/content.js';
 const data = await getSiteData();
 // このページの大会番号 (slug) は URL から導出する (/contest/kaf5.html → kaf5)。
@@ -421,6 +422,9 @@ const eventPage = edition?.event ? `/archive/${edition.event.slug}.html` : null;
         });
     </script>
 
+
+    <!--審査員プロフィールの「続きを見る」-->
+    <ProfileMore />
 
     <DevBanner />
 </body>
