@@ -71,6 +71,7 @@
   + `contest/kaf5.astro` `contest/kaf4.astro`(コンテスト受賞作品。静的ページ。大会の台帳は `site.json` の `contests`)
 - `src/components/` … HeaderSub / Menubar / Footer / NewsList / HbpInfo / DevBanner(開発中バナー。
   *.pages.dev と localhost のみ表示され、本番ドメインには出ない)
+  + ProfileMore(受賞作品ページの審査員プロフィールを先頭 100 字程度で折りたたみ、「続きを見る」で開閉。文章は HTML のまま、JS 無効時は全文表示)
 - `src/lib/content.js` … データ取得層(FIELD_MAP・フォールバック・fillFields・アーカイブ正規化)
 - `scripts/` … seed-microcms(初期投入・使用済) / sync-cms-assets(メディアミラー) /
   postbuild-redirects(旧 URL → 新 URL の 302。/2024gallery, /archive/2026, /contest, /contest2024) / test-content-mapping(テスト) / dom-compare(移行時の検証)

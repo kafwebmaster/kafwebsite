@@ -1,0 +1,154 @@
+---
+// 審査員メッセージ/プロフィール (.profile-section) の「続きを見る」。
+// 紹介文が長いので、先頭 100 字程度だけ見せて残りをアコーディオンで開閉する (2026-12 ユーザー指示)。
+// - HTML 側の文章はそのまま (ページ内の <p> を分割・移動するだけで、文言は一切変えない)
+// - JS が動かない環境では全文が表示される (隠すのは JS が付けたクラスだけ)
+// - 文章が短い審査員 (例: 中村工務店) にはボタンを付けない
+// 使い方: contest/kafN.astro の </body> 手前で <ProfileMore /> を置く
+---
+<style is:inline>
+    /* 「続きを見る」で隠す部分。JS が .profile-section に is-open / has-more を付けて切り替える */
+    .profile-section .profile-more-inline { display: none; }
+    .profile-section.is-open .profile-more-inline { display: inline; }
+    .profile-section.is-open .profile-more-ellipsis { display: none; }
+    .profile-section .profile-more-rest {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows .4s ease;
+    }
+    .profile-section .profile-more-rest > div { overflow: hidden; }
+    .profile-section.is-open .profile-more-rest { grid-template-rows: 1fr; }
+    @media (prefers-reduced-motion: reduce) {
+        .profile-section .profile-more-rest { transition: none; }
+    }
+    .profile-more-btn {
+        display: inline-block;
+        margin: 10px 0 0;
+        padding: 6px 18px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: .9em;
+        line-height: 1.4;
+        cursor: pointer;
+    }
+    .profile-more-btn:hover { opacity: .7; }
+    .profile-more-btn i { margin-left: 6px; transition: transform .3s ease; }
+    .profile-section.is-open .profile-more-btn i { transform: rotate(180deg); }
+</style>
+<script is:inline>
+(function () {
+    var LIMIT = 100;      // 先頭に見せる文字数の目安
+    var SLACK = 40;       // 全体がこの程度しか超えないなら折りたたまない (ボタンだけが増えて意味がないため)
+    var OPEN_LABEL = '続きを見る';
+    var CLOSE_LABEL = '閉じる';
+
+    function textLen(node) {
+        return (node.textContent || '').replace(/\s+/g, '').length;
+    }
+    // 100 字前後で文の切れ目 (。、) があればそこで切る。無ければ 100 字で切る
+    function cutIndex(text, want) {
+        var lo = Math.max(1, want - 30), hi = Math.min(text.length, want + 20);
+        for (var i = hi - 1; i >= lo; i--) {
+            if (text[i] === '。' || text[i] === '、') return i + 1;
+        }
+        return want;
+    }
+    function setup(section) {
+        var h3 = section.querySelector('h3');
+        if (!h3) return;
+        var nodes = [];
+        for (var n = h3.nextSibling; n; n = n.nextSibling) nodes.push(n);
+        var total = 0;
+        nodes.forEach(function (n) { total += textLen(n); });
+        if (total <= LIMIT + SLACK) return;
+
+        // どの要素で区切るかを決める
+        var cum = 0, splitAt = null, splitPos = 0;
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i], len = textLen(node);
+            if (cum + len > LIMIT) {
+                // 文字だけの <p> なら段落の途中で切る。リンクなどを含む段落は丸ごと「続き」側へ
+                var textOnly = node.nodeType === 1 && node.tagName === 'P' && node.children.length === 0;
+                if (textOnly && cum < LIMIT) {
+                    splitAt = node;
+                    splitPos = cutIndex((node.textContent || '').replace(/\s+/g, ''), LIMIT - cum);
+                } else {
+                    splitAt = node;
+                    splitPos = 0;
+                }
+                break;
+            }
+            cum += len;
+        }
+        if (!splitAt) return;
+
+        var rest = document.createElement('div');
+        rest.className = 'profile-more-rest';
+        var inner = document.createElement('div');
+        rest.appendChild(inner);
+
+        var restStart;
+        if (splitPos > 0) {
+            // 段落の途中: 前半はそのまま、後半は <span class="profile-more-inline"> に包んで隠す
+            var text = splitAt.textContent;
+            // 直前の文字で切れ目になる位置を探す (textContent 上の位置を、空白を含む実文字列へ対応付ける)
+            var count = 0, idx = text.length;
+            for (var k = 0; k < text.length; k++) {
+                if (!/\s/.test(text[k])) count++;
+                if (count >= splitPos) { idx = k + 1; break; }
+            }
+            var head = text.slice(0, idx), tail = text.slice(idx);
+            if (tail.replace(/\s+/g, '') === '') {
+                restStart = nodes.indexOf(splitAt) + 1;
+            } else {
+                splitAt.textContent = head;
+                var ell = document.createElement('span');
+                ell.className = 'profile-more-ellipsis';
+                ell.textContent = '…';
+                var more = document.createElement('span');
+                more.className = 'profile-more-inline';
+                more.textContent = tail;
+                splitAt.appendChild(ell);
+                splitAt.appendChild(more);
+                restStart = nodes.indexOf(splitAt) + 1;
+            }
+        } else {
+            restStart = nodes.indexOf(splitAt);
+        }
+        for (var j = restStart; j < nodes.length; j++) inner.appendChild(nodes[j]);
+        section.appendChild(rest);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'profile-more-btn';
+        btn.setAttribute('aria-expanded', 'false');
+        var label = document.createTextNode(OPEN_LABEL);
+        var icon = document.createElement('i');
+        icon.className = 'fas fa-angle-down';
+        icon.setAttribute('aria-hidden', 'true');
+        btn.appendChild(label);
+        btn.appendChild(icon);
+        btn.addEventListener('click', function () {
+            var open = section.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            label.textContent = open ? CLOSE_LABEL : OPEN_LABEL;
+            if (!open) {
+                // 閉じたときに名前が画面外へ逃げないよう、見出しまで戻す
+                var top = section.getBoundingClientRect().top;
+                if (top < 0) section.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            }
+        });
+        section.appendChild(btn);
+        section.classList.add('has-more');
+    }
+    function init() {
+        var sections = document.querySelectorAll('.profile-section');
+        for (var i = 0; i < sections.length; i++) setup(sections[i]);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
+</script>
