@@ -307,9 +307,9 @@
     },
     {
       "fieldId": "organization_coHost",
-      "name": "共催",
+      "name": "主催(2 行目)",
       "kind": "text",
-      "description": null,
+      "description": "フッター【主催】と各ページの「主催」欄の 2 行目。空なら何も出ません。現在は「主催」に「・門真市・NPO法人トイボックス」を繋げて 1 行で書く運用のため、空のままにしてください。",
       "required": false
     },
     {

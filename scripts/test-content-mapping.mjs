@@ -5,7 +5,7 @@
 //        site.json と同じ入れ子構造に正しく復元されることを、実キー無しで保証する
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resolveSitePdf, mapSiteSettings, mapNews, mapSponsors, mapArchives, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
+import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapSponsors, mapArchives, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
 
 const local = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8'));
 
@@ -122,6 +122,12 @@ console.log('OK 4: sponsors → 登録順維持 / order 指定は優先');
 // siteText や contest の配列項目は CMS 側にフィールドが無いため、
 // CMS 応答が空でも site.json の値がそのまま通ること
 const mapped3 = mapSiteSettings({}, local, {});
+// 実行委員会名: 「主催」に「・」で共同主催者を繋げても、著作権表記・問い合わせ先は「・」より前だけ
+assert.equal(committeeNameOf('門真市文化芸術推進基本計画パイロットプロジェクト実行委員会・門真市・NPO法人トイボックス'), '門真市文化芸術推進基本計画パイロットプロジェクト実行委員会');
+assert.equal(committeeNameOf('  実行委員会のみ '), '実行委員会のみ');
+assert.equal(committeeNameOf(''), '');
+assert.equal(committeeNameOf(undefined), '');
+console.log('OK 2c: committeeNameOf は「主催」の「・」より前 (実行委員会名) を返す');
 assert.deepEqual(mapped3.siteText, local.siteText, 'siteText はローカル値のまま');
 assert.deepEqual(mapped3.contest.rules, local.contest.rules, 'contest.rules はローカル値のまま');
 assert.deepEqual(mapped3.contest.eligibility, local.contest.eligibility, 'contest.eligibility はローカル値のまま');
