@@ -142,7 +142,7 @@ const fill = (s) => fillFields(s, data);
         </tr>
         <tr>
             <th>主催</th>
-            <td><span data-field="organization.host">{data.organization.host}</span><br>門真市<br>NPO法人トイボックス</td>
+            <td><span data-field="organization.host">{data.organization.host}</span>{String(data.organization.coHost ?? '').trim() && <Fragment><br>{data.organization.coHost}</Fragment>}</td>
         </tr>
         <tr>
             <th>後援</th>

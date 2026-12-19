@@ -3,7 +3,7 @@ import DevBanner from '../components/DevBanner.astro';
 import HeaderSub from '../components/HeaderSub.astro';
 import Menubar from '../components/Menubar.astro';
 import Footer from '../components/Footer.astro';
-import { getSiteData } from '../lib/content.js';
+import { getSiteData, committeeNameOf } from '../lib/content.js';
 const data = await getSiteData();
 ---
 <!DOCTYPE html>
@@ -316,7 +316,7 @@ a[href^="mailto:"]:hover {
 -->
         <h3>お問い合わせ先</h3>
         <div class="contact-info">
-            <strong data-field="organization.host">{data.organization.host}</strong>
+            <strong data-field="organization.host">{committeeNameOf(data.organization.host)}</strong>
             <p>門真市民文化会館ルミエールホール内</p>
             <p>〒571-0030 大阪府門真市末広町２９−１</p>
             <p>Email: <a href="mailto:kadoma.art.fes2021@gmail.com">kadoma.art.fes2021@gmail.com</a></p>
