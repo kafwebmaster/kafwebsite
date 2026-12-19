@@ -9,7 +9,10 @@
 // 同じ扱いで、正名称をデータから差し込む。
 // <br class="sp"> の改行位置は現行表示を保つため「パイロットプロジェクト」の
 // 直前で分割する (該当語が無い場合は分割しない)。
+import { committeeNameOf } from '../lib/content.js';
 const { data, base = '' } = Astro.props;
+// 著作権表記は実行委員会名のみ (「主催」の「・」より前)
+const committee = committeeNameOf(data.organization.host);
 const host = data.organization.host;
 const coHost = String(data.organization.coHost ?? '').trim();
 const splitAt = host.indexOf('パイロットプロジェクト');
@@ -25,6 +28,6 @@ const hostAfter = splitAt > 0 ? host.slice(splitAt) : null;
     <h3>{data.organization.support}</h3>
 </section>
 <footer>
-    <small>Copyright&copy; <a href={`${base}index.html`}>{host}</a> All Rights Reserved.</small>
+    <small>Copyright&copy; <a href={`${base}index.html`}>{committee}</a> All Rights Reserved.</small>
 </footer>
 </div>

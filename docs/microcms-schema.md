@@ -242,7 +242,7 @@ microCMS の既定の並び順は「**登録(公開)が新しいものが先頭*
 | `gallery_latestYear` | 最新ギャラリーの年 | 数値 | 2024(予備) |
 | `contact_email` | 問い合わせメール | テキスト | kadoma.art.fes2021@gmail.com |
 | `contact_entryEmail` | 応募用メール | テキスト | kadomaartfes.oubo@gmail.com |
-| `organization_host` | 主催 | テキスト | 門真市文化芸術推進基本計画パイロットプロジェクト実行委員会 |
+| `organization_host` | 主催 | テキスト | 門真市文化芸術推進基本計画パイロットプロジェクト実行委員会・門真市・NPO法人トイボックス。共同の主催者は「・」で繋げて 1 行で書く。フッターの著作権表記と協賛ページの問い合わせ先は「・」より前(実行委員会名)だけを自動で使う(`committeeNameOf`) |
 | `organization_coHost` | 主催(2 行目) | テキスト | (空)。フッター【主催】の 2 行目と「主催」表の 2 行目。**空なら何も出ない**。現在は「主催」側に「・門真市・NPO法人トイボックス」を繋げて 1 行で書く運用のため空のまま。※ CMS 上の表示名が「共催」のままなら「主催(2 行目)」に変更推奨(サイトに「共催」という見出しは出ない) |
 | `organization_support` | 後援 | テキスト | 京阪ホールディングス株式会社 |
 | `social_youtube` | YouTube URL | テキスト | https://www.youtube.com/@kadomaartfes |

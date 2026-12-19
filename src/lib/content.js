@@ -302,6 +302,16 @@ export function mapSiteSettings(cms, fallback, manifest = {}) {
     return out;
 }
 
+// 「主催」の値から実行委員会名だけを取り出す (「・」より前。「・」が無ければそのまま)。
+// 「主催」には「…実行委員会・門真市・NPO法人トイボックス」のように共同の主催者を「・」で繋げて書く運用のため、
+// 著作権表記 (Footer) や協賛ページの問い合わせ先など、実行委員会名だけを使う場所でこれを通す
+// (CMS フィールドは増やさない方針)
+export function committeeNameOf(host) {
+    const s = String(host ?? '').trim();
+    const i = s.indexOf('・');
+    return i > 0 ? s.slice(0, i).trim() : s;
+}
+
 // news 一覧 → site.json の news 配列と同形へ
 export function mapNews(contents) {
     return contents.map((item) => ({
