@@ -93,6 +93,7 @@ microCMS には **API スキーマの JSON インポート機能**があり、�
 | ③ | `editions-archive` | リスト形式 | 過去大会アーカイブ【新機能】 |
 | ~~④~~ | ~~`sponsors`~~ | リスト形式 | 廃止(サイト設定の `support_sponsors` へ移行。5 章) |
 | ⑤ | `contests` | リスト形式 | コンテスト受賞作品(5b 章) |
+| ⑥ | `event-info` | オブジェクト形式 | イベント開催情報ページの紹介文・会場・特別イベント(5c 章) |
 
 ---
 
@@ -346,7 +347,7 @@ microCMS の既定の並び順は「**登録(公開)が新しいものが先頭*
   (URL が `/archive/2026.html` 形式になる)。同じ番号の重複登録は公開が新しい方が採用される
   (ビルドログに採用/除外の両方が出る)。番号の後ろに語が続く「KADOMA ART FES 7 CONTEST」は
   KAF7 と同じ大会として扱う (1 大会 = 1 登録)
-- Webhook は **全 API** (site-settings / news / editions-archive / contests) に
+- Webhook は **全 API** (site-settings / news / editions-archive / contests / event-info) に
   設定すること。editions-archive に無いと、大会を登録しても自動反映されない
 - 管理画面で editions-archive の「ギャラリー画像」フィールドが**複数画像**として
   表示されているか、初回登録時に確認すること
@@ -383,8 +384,7 @@ API の枠(無料プランは 5 個)を空けるため、旧 `sponsors` API か�
 |---|---|---|---|
 | `support_sponsors` | 協賛者一覧 | テキストエリア | 1 行 1 件・上から掲載順。空行は無視。空欄は `site.json` の `support.sponsors` |
 
-> ⚠️ 旧 `sponsors` API は、**この変更が本番(main)に出るまで削除しない**。
-> それ以前の本番は `sponsors` を取得しており、取得に 1 つでも失敗すると全体が site.json の値に戻る。
+> 旧 `sponsors` API は本番反映後の 2026-12-26 に削除済み。
 
 ### 初期データ(34 件・現行の掲載順)
 
@@ -402,7 +402,7 @@ PAJERO / （株）beleef / フジイハウス産業（株） / ぶらっと / �
 ## 5b. API⑤ `contests`(リスト形式)— コンテスト受賞作品
 
 大会ごとに 1 件(2026-12-26 追加)。スキーマは `docs/microcms-schemas/contests.json`(新規 API 作成時に取り込む)。
-無料プランの API 上限は 5 個。旧 `sponsors` を削除すると 1 枠空く。
+無料プランの API 上限は 5 個(5c 章の `event-info` で上限に達する)。
 
 | フィールドID | 表示名 | 種類 | 備考 |
 |---|---|---|---|
@@ -418,6 +418,26 @@ PAJERO / （株）beleef / フジイハウス産業（株） / ぶらっと / �
 - CMS に無い大会は `site.json` の `contests` 台帳にある静的ページ(`src/contest-static/`)を使う
 - 受賞作品が 0 件の登録は準備中とみなして出さない
 - 取得は最大 3 回試す。それでも失敗すると静的ページだけでビルドする(CMS にしか無い大会のページは、そのビルドでは出ない)
+
+---
+
+## 5c. API⑥ `event-info`(オブジェクト形式)— イベント情報
+
+イベント開催情報ページ(`kaf_mmg.html`)の紹介文・展示期間・特別イベント。**今の会期の 1 件だけ**を持ち、
+次の会期では同じ画面を書き換える(2026-12-26 追加)。スキーマは `docs/microcms-schemas/event-info.json`。
+**これで無料プランの API 上限 5 個に達する**。以後の追加は、原則としてサイト設定にフィールドを足す。
+
+| フィールドID | 表示名 | 種類 | 備考 |
+|---|---|---|---|
+| `intro` | 紹介文 | テキストエリア | 1 行 = 1 段落 |
+| `sections` | 展示区分 | 繰り返し(`section`) | `label` / `place` / `period` / `note` |
+| `venues` | 会場 | 繰り返し(`venue`) | `section`(区分名) / `name` / `address` / `hours` / `instagram` / `works` |
+| `specials` | 特別イベント | 繰り返し(`special`) | `title` / `place` / `schedule` / `note` |
+
+- **空欄は見出しごと出さない**(ほかの API と違い site.json で補わない)。前の大会の会場が新しい大会名のページに残るのを防ぐため。
+  取得できないときも同じ。`site.json` の `mmg` は KAF6 の記録で、CMS 未接続のビルド(手元の確認)でだけ使う
+- `venues` の区分名が空なら先頭の区分に入る。一致する区分が無ければ、別の行として出す(ビルドログに警告)
+- 取得層は `content.js` の `mapEventInfo`
 
 ---
 
