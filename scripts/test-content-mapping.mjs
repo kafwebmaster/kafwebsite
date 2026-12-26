@@ -5,7 +5,7 @@
 //        site.json と同じ入れ子構造に正しく復元されることを、実キー無しで保証する
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapSponsors, mapArchives, mapContests, mergeContests, staticContestsOf, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
+import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapArchives, mapContests, mergeContests, staticContestsOf, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
 
 const local = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8'));
 
@@ -37,7 +37,7 @@ const RENAMES = {
 };
 const mock = {};
 for (const [section, obj] of Object.entries(local)) {
-    if (section === 'news' || section === 'sponsors') continue;
+    if (section === 'news') continue;
     for (const [key, value] of Object.entries(obj)) {
         const cmsId = RENAMES[`${section}.${key}`] ?? `${section}_${key}`;
         if (cmsId === 'contest_entryPdf') {
@@ -61,7 +61,7 @@ const manifest = Object.fromEntries(
 );
 const mapped = mapSiteSettings(mock, local, manifest);
 for (const [section, obj] of Object.entries(local)) {
-    if (section === 'news' || section === 'sponsors' || section === 'images') continue;
+    if (section === 'news' || section === 'images') continue;
     if (section === 'contest') {
         const { entryPdf, ...rest } = obj;
         for (const k of Object.keys(rest)) assert.deepEqual(mapped.contest[k], obj[k], `contest.${k}`);
@@ -108,15 +108,14 @@ const newsMock = local.news.map(n => ({
 assert.deepEqual(mapNews(newsMock), local.news);
 console.log('OK 3: news → select 配列の展開・空リンクの null 化を含め同形');
 
-// --- 3. sponsors ---
-const sponsorsMock = local.sponsors.map(s => ({ name: s.name }));
-assert.deepEqual(mapSponsors(sponsorsMock), local.sponsors);
-// order 指定は登録順に優先する
-const ordered = mapSponsors([
-    { name: 'B' }, { name: 'A', order: 1 }, { name: 'C', order: 2 },
-]);
-assert.deepEqual(ordered.map(s => s.name), ['A', 'C', 'B']);
-console.log('OK 4: sponsors → 登録順維持 / order 指定は優先');
+// --- 3. 協賛者一覧 (サイト設定のテキストエリア。1 行 1 件) ---
+{
+    const s = (v) => mapSiteSettings({ support_sponsors: v }, local, {}).support;
+    assert.deepEqual(s('B社\r\n\n 珈琲館 大和田店 \nA社\n').sponsors, ['B社', '珈琲館 大和田店', 'A社'], '入力順・空行は無視・名前の中の空白は残す');
+    assert.deepEqual(s('').sponsors, local.support.sponsors, '空欄は site.json の一覧');
+    assert.equal(s('A社').appeal, local.support.appeal, 'support の他のキーは site.json のまま');
+}
+console.log('OK 4: 協賛者一覧 → 1 行 1 件・入力順 / 空欄は site.json');
 
 // --- 4. FIELD_MAP に無いキー (JSON のみで管理) のパススルー ---
 // siteText や contest の配列項目は CMS 側にフィールドが無いため、

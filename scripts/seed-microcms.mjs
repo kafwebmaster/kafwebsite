@@ -4,7 +4,6 @@
 //   - site-settings … テキスト/数値/セレクトの 36 項目 (画像 8 + PDF 1 は対象外。
 //                      メディアは管理画面から手動アップロードする)
 //   - news          … 7 件 (表示順を保つため古いものから順に登録)
-//   - sponsors      … 34 件 (現行サイトの掲載順に登録)
 //
 // 使い方は 2 通り。
 //
@@ -96,13 +95,9 @@ const newsToPost = [...site.news].reverse().map((n) => ({
     ...(n.link ? { link: n.link } : {}),
 }));
 
-// sponsors: 掲載順に登録 (取得側は登録順 = 公開日時昇順で並べる)
-const sponsorsToPost = site.sponsors.map((s) => ({ name: s.name }));
-
 console.log(`投入先: https://${DOMAIN}.microcms.io/`);
 console.log(`  site-settings: ${Object.keys(settings).length} 項目 (メディア除く)`);
 console.log(`  news: ${newsToPost.length} 件 (古い順に登録)`);
-console.log(`  sponsors: ${sponsorsToPost.length} 件`);
 
 if (PREVIEW && !YES) {
     console.log('\n--preview のため書き込みは行いません');
@@ -116,19 +111,19 @@ if (PREVIEW && !YES) {
             console.log(`(現在値の取得に失敗したため絞り込み結果は表示できません: ${e.message})`);
         }
     }
-    console.log(JSON.stringify({ settings, news: newsToPost.slice(0, 2), sponsors: sponsorsToPost.slice(0, 2) }, null, 2).slice(0, 1500));
+    console.log(JSON.stringify({ settings, news: newsToPost.slice(0, 2) }, null, 2).slice(0, 1500));
     process.exit(0);
 }
 
-// 3 ステップは互いに独立して実行する。
+// 2 ステップは互いに独立して実行する。
 // 1 つが失敗しても残りを続行し、最後に成否の一覧を表示する
-// (前回、site-settings の失敗で news / sponsors まで未投入になった反省)。
+// (前回、site-settings の失敗で news まで未投入になった反省)。
 // ビルド内実行 (方式A) ではどの失敗でもビルドは止めない。
 const results = [];
 
-// [1/3] site-settings (オブジェクト形式は PATCH のみ。
+// [1/2] site-settings (オブジェクト形式は PATCH のみ。
 //        管理画面で一度「下書き保存」されていないと "Content is not exists" になる)
-console.log('\n[1/3] site-settings を投入...');
+console.log('\n[1/2] site-settings を投入...');
 try {
     let payload = settings;
     if (ONLY_MISSING) {
@@ -175,8 +170,8 @@ try {
     }
 }
 
-// [2/3] news (二重投入ガード付き)
-console.log('[2/3] news を投入 (7件・古い順)...');
+// [2/2] news (二重投入ガード付き)
+console.log('[2/2] news を投入 (7件・古い順)...');
 try {
     const cur = await api('GET', 'news', null, '?limit=0');
     if (cur?.totalCount > 0) {
@@ -191,25 +186,6 @@ try {
     }
 } catch (e) {
     results.push(['news', 'FAIL', e.message]);
-    console.warn(`  失敗: ${e.message}`);
-}
-
-// [3/3] sponsors (二重投入ガード付き)
-console.log('[3/3] sponsors を投入 (34件)...');
-try {
-    const cur = await api('GET', 'sponsors', null, '?limit=0');
-    if (cur?.totalCount > 0) {
-        results.push(['sponsors', 'SKIP', `既に ${cur.totalCount} 件あり (二重投入防止)`]);
-        console.warn(`  スキップ: 既に ${cur.totalCount} 件あります`);
-    } else {
-        for (const s of sponsorsToPost) {
-            await api('POST', 'sponsors', s);
-        }
-        results.push(['sponsors', 'OK', `${sponsorsToPost.length} 件`]);
-        console.log('  完了');
-    }
-} catch (e) {
-    results.push(['sponsors', 'FAIL', e.message]);
     console.warn(`  失敗: ${e.message}`);
 }
 
