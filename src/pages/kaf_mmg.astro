@@ -104,6 +104,12 @@ const storeLines = (s) => [s.address, ...s.lines, ...(s.works?.length ? ['展示
 	    color: #000; /* 文字の色を黒にする */
 	}
 
+	/* 本文が画面の端まで広がって読みにくいため、最大 1000px 幅で中央に寄せる (白い背景は全幅のまま) */
+	.kaf-event-details {
+	    padding-left: max(20px, 5%, calc(50% - 500px));
+	    padding-right: max(20px, 5%, calc(50% - 500px));
+	}
+
 	/* 展示店舗 (店舗ごとのアコーディオン)。店舗名だけを並べ、タップで詳細を開く */
 	.kaf-event-details details.store {
 	    margin: 6px 0;
