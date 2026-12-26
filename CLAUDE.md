@@ -20,7 +20,7 @@
 ## 技術スタック(現状)
 
 - **Astro 7.1.6** による静的ビルド (`build.format:'file'` で .html URL を維持、`compressHTML:false`)
-- **microCMS** (サービスID `kadoma-artfes`、無料プラン): site-settings / news / editions-archive / sponsors / contests の 5 API(無料プランの上限)
+- **microCMS** (サービスID `kadoma-artfes`、無料プラン): site-settings / news / editions-archive / contests の 4 API(無料プランの上限は 5。旧 `sponsors` は本番反映後に削除)
 - **Cloudflare Pages**:
   - 本番プロジェクト `kafwebsite` … main ブランチ、`npm run build` → `dist/`
   - 検証プロジェクト `kadoma-artfes-staging` … develop ブランチ、同設定

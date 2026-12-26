@@ -122,6 +122,10 @@ export const FIELD_MAP = {
         coHost: 'organization_coHost',
         support: 'organization_support',
     },
+    support: {
+        // 協賛者の一覧 (1 行 1 件、上から掲載順)。協賛・応援ページに出る
+        sponsors: 'support_sponsors',
+    },
     social: {
         youtube: 'social_youtube',
         instagram: 'social_instagram',
@@ -155,6 +159,7 @@ export const LIST_FIELDS = new Set([
     'contest_intro', 'contest_periodNotes', 'contest_feeNotes', 'contest_eligibility',
     'contest_judging', 'contest_awards', 'contest_entryNotes', 'contest_docNotes',
     'contest_docNotesOnl', 'contest_mailingAddr', 'contest_bankInfo', 'event_contents', 'site_aboutText',
+    'support_sponsors',
 ]);
 
 // 出展規約: テキストエリアの「◆」で始まる行を見出し、それ以外を条文として
@@ -288,10 +293,10 @@ export function mapSiteSettings(cms, fallback, manifest = {}) {
         }
     }
     // FIELD_MAP に無いセクション・キーは site.json の値をそのまま通す
-    // (news / sponsors は CMS の別 API で置き換えるため対象外。
+    // (news は CMS の別 API で置き換えるため対象外。
     //  contests のような JSON 専用の配列セクションはそのまま通す)
     for (const [section, obj] of Object.entries(fallback)) {
-        if (section === 'news' || section === 'sponsors') continue;
+        if (section === 'news') continue;
         if (typeof obj !== 'object' || obj === null) continue;
         if (Array.isArray(obj)) { out[section] ??= obj; continue; }
         out[section] ??= {};
@@ -322,20 +327,6 @@ export function mapNews(contents) {
     }));
 }
 
-// sponsors 一覧 → 表示順に整列
-// (order 指定があればその昇順、無いものは登録順 = publishedAt 昇順で後ろに)
-export function mapSponsors(contents) {
-    return contents
-        .map((item, i) => ({ name: item.name, order: item.order ?? null, _i: i }))
-        .sort((a, b) => {
-            if (a.order != null && b.order != null) return a.order - b.order;
-            if (a.order != null) return -1;
-            if (b.order != null) return 1;
-            return a._i - b._i;
-        })
-        .map(({ name }) => ({ name }));
-}
-
 let cache = null;
 
 export async function getSiteData() {
@@ -349,17 +340,15 @@ export async function getSiteData() {
 
     try {
         const manifest = loadAssetManifest();
-        const [settings, news, sponsors] = await Promise.all([
+        const [settings, news] = await Promise.all([
             fetchCms(domain, apiKey, 'site-settings'),
             fetchCms(domain, apiKey, 'news', '?limit=100&orders=-publishedAt'),
-            fetchCms(domain, apiKey, 'sponsors', '?limit=100&orders=publishedAt'),
         ]);
         cache = {
             ...mapSiteSettings(settings, localData, manifest),
             news: news.contents?.length ? mapNews(news.contents) : localData.news,
-            sponsors: sponsors.contents?.length ? mapSponsors(sponsors.contents) : localData.sponsors,
         };
-        console.log(`[content] microCMS から取得しました (news ${news.contents?.length ?? 0} 件 / sponsors ${sponsors.contents?.length ?? 0} 件)`);
+        console.log(`[content] microCMS から取得しました (news ${news.contents?.length ?? 0} 件 / 協賛 ${cache.support.sponsors.length} 件)`);
     } catch (e) {
         // 取得失敗でビルドを止めない (ローカルデータで成立させる)。ログで検知する
         console.warn(`[content] microCMS 取得に失敗したためローカルデータで続行します: ${e.message}`);

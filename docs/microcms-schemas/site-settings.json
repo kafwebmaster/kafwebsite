@@ -507,6 +507,13 @@
       "kind": "text",
       "description": "トップページのメインビジュアル(上から 2 番目の画像)をクリックしたときの飛び先。サイト内はページ名 (例: contest_entry.html)、外部サイトは https:// から入力 (新しいタブで開きます)。空ならリンクなし。",
       "required": false
+    },
+    {
+      "fieldId": "support_sponsors",
+      "name": "協賛者一覧",
+      "kind": "textArea",
+      "description": "協賛・応援ページに出る協賛者の一覧。1 行に 1 件、上から掲載順。空行は無視されます。空欄なら既定の一覧。",
+      "required": false
     }
   ],
   "customFields": []
