@@ -5,7 +5,7 @@
 //        site.json と同じ入れ子構造に正しく復元されることを、実キー無しで保証する
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapArchives, mapContests, mergeContests, staticContestsOf, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
+import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapArchives, mapEventInfo, instagramOf, mapContests, mergeContests, staticContestsOf, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
 
 const local = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8'));
 
@@ -395,5 +395,32 @@ console.log('OK 10: 訴求枠 (写真の最新大会 / 受賞作品メニュー)
     assert.equal(w.slug, 'kaf7'); assert.equal(w.awards.length, 1); assert.equal(w.judges.length, 0);
 }
 console.log('OK 11: contests (CMS) の正規化 / CMS 優先・無い大会は静的ページ');
+
+// --- 10. イベント情報 (microCMS event-info) ---
+{
+    const warned = []; const orig = console.warn; console.warn = (m) => warned.push(String(m));
+    // 既定の内容を CMS の入力形式に直して渡すと、同じ形に戻る
+    const cms = {
+        intro: local.mmg.intro.join('\n'),
+        sections: local.mmg.exhibition.map((r) => ({ fieldId: 'section', label: r.label, place: r.venue, period: r.period, note: r.note })),
+        venues: local.mmg.exhibition.flatMap((r) => (r.stores ?? []).map((s) => ({ fieldId: 'venue', section: r.label, name: s.name, address: s.address, hours: s.lines.join('\n'), instagram: s.instagram }))),
+        specials: local.mmg.specials.map((e) => ({ fieldId: 'special', title: e.title, place: e.venue, schedule: e.schedule.join('\n'), note: e.note })),
+    };
+    const got = mapEventInfo(cms);
+    assert.deepEqual(got.intro, local.mmg.intro);
+    assert.deepEqual(got.specials, local.mmg.specials);
+    assert.deepEqual(got.exhibition, local.mmg.exhibition.map((r) => ({ ...r, stores: (r.stores ?? []).map((s) => ({ ...s, works: [], instagram: s.instagram ?? null })) })));
+    assert.equal(warned.length, 0);
+    // 空欄は空のまま (前の大会の内容で補わない)
+    for (const v of [{}, undefined, { intro: ' ', sections: [], venues: [null, {}], specials: [{}] }]) assert.deepEqual(mapEventInfo(v), { intro: [], exhibition: [], specials: [] });
+    // 区分名: 空は先頭へ / 一致しない会場も消えない
+    const g = mapEventInfo({ sections: [{ label: '平面作品' }], venues: [{ name: 'A' }, { section: '平面', name: 'B' }, { section: ' 平面作品 ', name: 'C', works: '作家/作品\n' }] }).exhibition;
+    assert.deepEqual(g.map((r) => [r.label, r.stores.map((s) => s.name)]), [['平面作品', ['A', 'C']], ['平面', ['B']]]);
+    assert.deepEqual(g[0].stores[1].works, ['作家/作品']);
+    for (const v of ['@a.b_c', 'a.b_c', 'https://www.instagram.com/a.b_c/', 'https://instagram.com/a.b_c?igsh=x']) assert.equal(instagramOf(v), '@a.b_c', v);
+    assert.equal(instagramOf(''), null); assert.equal(instagramOf('https://example.com/a'), null); assert.equal(instagramOf('準備中'), null);
+    console.warn = orig;
+}
+console.log('OK 12: イベント情報 (CMS) → 入力した内容だけを表示 / 区分名の不一致でも会場は消えない');
 
 console.log('\n全テスト合格 (archives 含む)');

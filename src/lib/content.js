@@ -208,6 +208,18 @@ async function fetchCms(domain, apiKey, endpoint, query = '') {
     return res.json();
 }
 
+// 一時的な失敗 (通信エラー・429・5xx) は 3 回まで取り直す。それ以外の 4xx はすぐ諦める
+async function fetchCmsRetry(domain, apiKey, endpoint, query = '') {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await fetchCms(domain, apiKey, endpoint, query);
+        } catch (e) {
+            if (attempt >= 3 || /HTTP 4(?!29)/.test(e.message)) throw e;
+            await new Promise((r) => setTimeout(r, attempt * 1000));
+        }
+    }
+}
+
 // ビルド前ミラー (scripts/sync-cms-assets.mjs) の対応表を読む
 function loadAssetManifest() {
     try {
@@ -327,6 +339,60 @@ export function mapNews(contents) {
     }));
 }
 
+// ===== イベント情報 (microCMS event-info・オブジェクト形式) =====
+
+// Instagram 欄 (「@id」「id」「プロフィールの URL」のどれでも可) → 「@id」。読み取れなければ null
+export function instagramOf(v) {
+    const s = String(v ?? '').trim();
+    if (!s) return null;
+    const m = s.match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/|[@＠])?([A-Za-z0-9._]+)\/?(?:\?.*)?$/);
+    if (!m) console.warn(`[content] event-info: Instagram の書き方が読み取れないためリンクを出しません (${s})`);
+    return m ? `@${m[1]}` : null;
+}
+
+// event-info の生データ → site.json の mmg と同じ形 (intro / exhibition / specials)。
+// CMS に入力した内容だけを出し、空欄は site.json で補わない。
+// (前の大会の会場や日程が、新しい大会名のページに残って出るのを防ぐため)
+export function mapEventInfo(cms) {
+    const text = (v) => String(v ?? '').trim();
+    const lines = (v) => (isBlank(v) ? [] : splitLines(v));
+    const rows = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+    const exhibition = rows(cms?.sections).map((r) => ({
+        label: text(r.label), venue: text(r.place), period: text(r.period), note: text(r.note), stores: [],
+    })).filter((r) => r.label || r.venue || r.period);
+    for (const v of rows(cms?.venues)) {
+        const name = text(v.name);
+        if (!name) continue;
+        const label = text(v.section);
+        // 区分名が空なら先頭の区分へ。一致する区分が無ければ、その名前の行を足して必ず表示する
+        let row = label ? exhibition.find((r) => r.label === label) : exhibition[0];
+        if (!row) {
+            if (label) console.warn(`[content] event-info: 会場「${name}」の区分名「${label}」が展示区分にありません。別の行として表示します`);
+            exhibition.push(row = { label, venue: '', period: '', note: '', stores: [] });
+        }
+        row.stores.push({
+            name, address: text(v.address), lines: lines(v.hours), works: lines(v.works), instagram: instagramOf(v.instagram),
+        });
+    }
+    const specials = rows(cms?.specials).map((e) => ({
+        title: text(e.title), venue: text(e.place), schedule: lines(e.schedule), note: text(e.note),
+    })).filter((e) => e.title || e.venue || e.schedule.length);
+    return { intro: lines(cms?.intro), exhibition, specials };
+}
+
+// 取得できないとき (API 未作成・未公開・障害) は空 = 欄を出さない
+async function fetchEventInfo(domain, apiKey) {
+    try {
+        const info = mapEventInfo(await fetchCmsRetry(domain, apiKey, 'event-info'));
+        const stores = info.exhibition.reduce((n, r) => n + r.stores.length, 0);
+        console.log(`[content] event-info を取得しました (展示区分 ${info.exhibition.length} / 会場 ${stores} / 特別イベント ${info.specials.length} 件)`);
+        return info;
+    } catch (e) {
+        console.warn(`[content] event-info を取得できないため、紹介文・展示期間・特別イベントは表示しません: ${e.message}`);
+        return mapEventInfo({});
+    }
+}
+
 let cache = null;
 
 export async function getSiteData() {
@@ -338,21 +404,25 @@ export async function getSiteData() {
         return cache;
     }
 
+    // 失敗しても例外にならない (空になる) ので、ほかの取得の成否に関係なく使える
+    const eventInfoPromise = fetchEventInfo(domain, apiKey);
     try {
         const manifest = loadAssetManifest();
         const [settings, news] = await Promise.all([
-            fetchCms(domain, apiKey, 'site-settings'),
-            fetchCms(domain, apiKey, 'news', '?limit=100&orders=-publishedAt'),
+            fetchCmsRetry(domain, apiKey, 'site-settings'),
+            fetchCmsRetry(domain, apiKey, 'news', '?limit=100&orders=-publishedAt'),
         ]);
+        const mapped = mapSiteSettings(settings, localData, manifest);
         cache = {
-            ...mapSiteSettings(settings, localData, manifest),
+            ...mapped,
+            mmg: { ...mapped.mmg, ...await eventInfoPromise },
             news: news.contents?.length ? mapNews(news.contents) : localData.news,
         };
         console.log(`[content] microCMS から取得しました (news ${news.contents?.length ?? 0} 件 / 協賛 ${cache.support.sponsors.length} 件)`);
     } catch (e) {
         // 取得失敗でビルドを止めない (ローカルデータで成立させる)。ログで検知する
         console.warn(`[content] microCMS 取得に失敗したためローカルデータで続行します: ${e.message}`);
-        cache = localData;
+        cache = { ...localData, mmg: { ...localData.mmg, ...await eventInfoPromise } };
     }
     return cache;
 }
@@ -591,21 +661,15 @@ export async function getCmsContests() {
     }
     const { domain, apiKey } = env();
     if (!domain || !apiKey) return (contestsCache = []);
-    for (let attempt = 1; ; attempt++) {
-        try {
-            const res = await fetchCms(domain, apiKey, 'contests', '?limit=100');
-            contestsCache = mapContests(res.contents ?? [], loadAssetManifest());
-            console.log(`[content] contests を取得しました (有効 ${contestsCache.length} 件)`);
-            return contestsCache;
-        } catch (e) {
-            const retry = attempt < 3 && !/HTTP 4(?!29)/.test(e.message);
-            if (!retry) {
-                console.warn(`[content] contests の取得に失敗したため静的ページだけで続行します: ${e.message}`);
-                return (contestsCache = []);
-            }
-            await new Promise((r) => setTimeout(r, attempt * 1000));
-        }
+    try {
+        const res = await fetchCmsRetry(domain, apiKey, 'contests', '?limit=100');
+        contestsCache = mapContests(res.contents ?? [], loadAssetManifest());
+        console.log(`[content] contests を取得しました (有効 ${contestsCache.length} 件)`);
+    } catch (e) {
+        console.warn(`[content] contests の取得に失敗したため静的ページだけで続行します: ${e.message}`);
+        contestsCache = [];
     }
+    return contestsCache;
 }
 
 // ===== 大会別アーカイブ索引 (イベント風景 + コンテスト受賞作品) =====

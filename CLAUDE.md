@@ -20,7 +20,7 @@
 ## 技術スタック(現状)
 
 - **Astro 7.1.6** による静的ビルド (`build.format:'file'` で .html URL を維持、`compressHTML:false`)
-- **microCMS** (サービスID `kadoma-artfes`、無料プラン): site-settings / news / editions-archive / contests の 4 API(無料プランの上限は 5。旧 `sponsors` は本番反映後に削除)
+- **microCMS** (サービスID `kadoma-artfes`、無料プラン): site-settings / news / editions-archive / contests / event-info の 5 API(無料プランの上限)
 - **Cloudflare Pages**:
   - 本番プロジェクト `kafwebsite` … main ブランチ、`npm run build` → `dist/`
   - 検証プロジェクト `kadoma-artfes-staging` … develop ブランチ、同設定
@@ -33,10 +33,11 @@
 | 種類 | 置き場所 | 例 |
 |---|---|---|
 | 年度更新される値 | **microCMS**(`src/lib/content.js` の FIELD_MAP に対応表) | 大会名・開催日・締切・画像 |
-| 文章・構造化コンテンツ | **src/data/site.json** の JSON 専用キー(FIELD_MAP 外はパススルーで通る) | 募集要項の文面・規約・店舗一覧 |
+| 文章・構造化コンテンツ | **src/data/site.json** の JSON 専用キー(FIELD_MAP 外はパススルーで通る) | 募集要項の文面・規約 |
 | 過去の記録 | ページに固定値で保持 | media.html の掲載記録、協賛の KAF5 実績 |
 
-- CMS 未入力・取得失敗時は site.json へフォールバックする(ビルドは決して失敗しない設計)
+- CMS 未入力・取得失敗時は site.json へフォールバックする(ビルドは決して失敗しない設計)。
+  例外は `event-info`(イベント開催情報の会場など。今の会期の 1 件だけを上書き運用): 空欄・取得失敗は補わず、欄ごと出さない
 - 文中に CMS 値を差し込む場合は差込み記法 `{contest.entryDeadlineShort}` を使う(`fillFields()`)。
   **日付等を文章に直書きしない**(CMS 更新に追従しなくなる事故が実際に起きた)
 - メディア(画像/PDF)はビルド前に `scripts/sync-cms-assets.mjs` がローカルへミラーする(転送量対策)。
@@ -79,7 +80,9 @@
 - `public/` … CSS/JS/画像(無変更コピー)+ `files/`(応募用紙 PDF)
 - 表示のオン/オフは `site.json` の `visibility` フラグ(メディアページ末尾の開催情報)。
   `visibility.eventInfoPage` は CMS `event_infoPageShow`(真偽値)で制御(イベント開催情報ページの一時非公開: メニュー・トップのボタン非表示 + 302)。
-  `visibility.mainVisual` は CMS `main_visualShow`(真偽値)で制御(トップのメインビジュアルの一時非表示。アートラウンジ側は対象外)
+  `visibility.mainVisual` は CMS `main_visualShow`(真偽値)で制御(トップのメインビジュアルの一時非表示。アートラウンジ側は対象外)。
+  `visibility.artLoungePage` は site.json だけで制御(アートラウンジ `kaf_marche.html` の一時非公開: トップへ 302。
+  メニューからのリンクはない。再表示の前に【要確認】と見出しの「in 大和田」を直す)
 - アーカイブは「大会(年号)が親、その中にコンテスト受賞作品 / イベント風景」の構成
   (`/archive.html` 一覧 → `/contest/kafN.html` / `/archive/kafN.html`)。メニューの訴求枠は「写真がある最新大会のイベント風景」と
   「CMS `contest_winnersMenu` がオンのときの現在大会の受賞作品」。一覧は訴求枠に出ているタイルを除いたもの(`splitArchiveIndex`)。
