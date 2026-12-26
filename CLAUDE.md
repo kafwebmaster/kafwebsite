@@ -20,7 +20,7 @@
 ## 技術スタック(現状)
 
 - **Astro 7.1.6** による静的ビルド (`build.format:'file'` で .html URL を維持、`compressHTML:false`)
-- **microCMS** (サービスID `kadoma-artfes`、無料プラン): site-settings / news / editions-archive / sponsors の 4 API
+- **microCMS** (サービスID `kadoma-artfes`、無料プラン): site-settings / news / editions-archive / sponsors / contests の 5 API(無料プランの上限)
 - **Cloudflare Pages**:
   - 本番プロジェクト `kafwebsite` … main ブランチ、`npm run build` → `dist/`
   - 検証プロジェクト `kadoma-artfes-staging` … develop ブランチ、同設定
@@ -68,7 +68,8 @@
 ## リポジトリ構成(要点)
 
 - `src/pages/*.astro` … 全 10 ページ + `archive/[slug].astro`(イベント風景。CMS 登録で自動生成。slug は大会番号 `kaf5`)
-  + `contest/kaf5.astro` `contest/kaf4.astro`(コンテスト受賞作品。静的ページ。大会の台帳は `site.json` の `contests`)
+  + `contest/[slug].astro`(コンテスト受賞作品。CMS `contests` に公開済みの大会は `components/ContestPage.astro` で生成、
+  無い大会は `src/contest-static/` の静的ページ。静的ページの台帳は `site.json` の `contests`)
 - `src/components/` … HeaderSub / Menubar / Footer / NewsList / HbpInfo / DevBanner(開発中バナー。
   *.pages.dev と localhost のみ表示され、本番ドメインには出ない)
   + ProfileMore(受賞作品ページの審査員プロフィールを先頭 100 字程度で折りたたみ、「続きを見る」で開閉。文章は HTML のまま、JS 無効時は全文表示)
@@ -83,7 +84,7 @@
   (`/archive.html` 一覧 → `/contest/kafN.html` / `/archive/kafN.html`)。メニューの訴求枠は「写真がある最新大会のイベント風景」と
   「CMS `contest_winnersMenu` がオンのときの現在大会の受賞作品」。一覧は訴求枠に出ているタイルを除いたもの(`splitArchiveIndex`)。
   メニューの入口は「過去のコンテスト受賞作品」(`/archive_contest.html`)と「過去のイベント風景Photoギャラリー」(`/archive.html`)の 2 項目(案 C・採用)。
-  受賞作品ページを増やすときは `contests` 台帳に 1 行追加 + ページ作成(KAF7 以降は JSON 化を予定: docs/archive-feature-design.md 13 章)
+  受賞作品ページは CMS `contests` に大会を登録すると増える(docs/archive-feature-design.md 14 章)
 
 ## ドキュメント
 

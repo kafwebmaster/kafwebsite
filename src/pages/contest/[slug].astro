@@ -1,0 +1,23 @@
+---
+// コンテスト受賞作品ページ (/contest/{slug}.html。slug は大会番号 "kaf7" など)
+// - microCMS contests に公開済みの大会 → ひな形 (ContestPage) で生成
+// - CMS に無い大会 → site.json の contests 台帳にある静的ページ (src/contest-static/{slug}.astro)
+// 静的ページを src/pages/ に置くと Astro が常にそちらを優先し、CMS へ切り替わらないため別フォルダに置いている
+import ContestPage from '../../components/ContestPage.astro';
+import { getCmsContests, getSiteData, mergeContests, staticContestsOf } from '../../lib/content.js';
+
+export async function getStaticPaths() {
+    const cms = await getCmsContests();
+    const site = await getSiteData();
+    // awards を持つのは CMS の大会だけ。台帳の行は静的ページで出す
+    return mergeContests(cms, staticContestsOf(site.contests)).map((c) => ({
+        params: { slug: c.slug },
+        props: { contest: c.awards ? c : null },
+    }));
+}
+
+const { contest } = Astro.props;
+const statics = import.meta.glob('../../contest-static/*.astro', { eager: true });
+const StaticPage = contest ? null : statics[`../../contest-static/${Astro.params.slug}.astro`]?.default;
+---
+{contest ? <ContestPage contest={contest} /> : <StaticPage />}
