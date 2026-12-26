@@ -56,6 +56,14 @@ if (site.visibility?.eventInfoPage === false) {
     console.log('[postbuild-redirects] イベント開催情報ページは非公開設定のためトップへ転送します');
 }
 
+// アートラウンジのページ (kaf_marche.html) の一時非公開 (site.json の visibility.artLoungePage が false のとき)。
+// どのメニューからもリンクされておらず、内容が未確定のため。開催内容が決まったら文章を直して true に戻す
+if (site.visibility?.artLoungePage === false) {
+    lines.push('/kaf_marche / 302');
+    lines.push('/kaf_marche.html / 302');
+    console.log('[postbuild-redirects] アートラウンジのページは非公開設定のためトップへ転送します');
+}
+
 // 応募用紙 PDF の固定 URL (/KAF7entry.pdf。フライヤー等に記載) → CMS で指定した現在のファイル (/files/…)。
 // PDF 本体は public/files/ に版ごとに置き、CMS「応募用紙 PDF の URL」で切り替える。
 // 固定 URL のファイルが dist に実在せず、転送先が実在するときだけ出力する

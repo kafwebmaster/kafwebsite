@@ -305,7 +305,8 @@
   "visibility": {
     "eventInfoPage": true,
     "mainVisual": true,
-    "mediaEventInfo": false
+    "mediaEventInfo": false,
+    "artLoungePage": false
   },
   "contests": [
     {
