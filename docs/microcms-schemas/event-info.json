@@ -1,0 +1,185 @@
+{
+  "apiFields": [
+    {
+      "fieldId": "intro",
+      "name": "紹介文",
+      "kind": "textArea",
+      "description": "ページ上部の文章。1 行 = 1 段落。空欄なら出ません",
+      "required": false
+    },
+    {
+      "fieldId": "sections",
+      "name": "展示区分",
+      "kind": "repeater",
+      "description": "「展示期間」の表の行。上から掲載順。例: 平面作品 / 立体作品",
+      "required": false,
+      "customFieldIds": [
+        "section"
+      ]
+    },
+    {
+      "fieldId": "venues",
+      "name": "会場",
+      "kind": "repeater",
+      "description": "店舗・施設を 1 件ずつ。上から掲載順。サイトでは名前をタップすると詳細が開きます",
+      "required": false,
+      "customFieldIds": [
+        "venue"
+      ]
+    },
+    {
+      "fieldId": "specials",
+      "name": "特別イベント",
+      "kind": "repeater",
+      "description": "「開催期間中スペシャルイベント」。上から掲載順。空なら見出しごと出ません",
+      "required": false,
+      "customFieldIds": [
+        "special"
+      ]
+    }
+  ],
+  "customFields": [
+    {
+      "fieldId": "section",
+      "name": "展示区分",
+      "fields": [
+        {
+          "fieldId": "label",
+          "name": "区分名",
+          "kind": "text",
+          "description": "例: 平面作品",
+          "required": true
+        },
+        {
+          "fieldId": "place",
+          "name": "場所",
+          "kind": "text",
+          "description": "例: 大和田駅付近店舗",
+          "required": false
+        },
+        {
+          "fieldId": "period",
+          "name": "期間",
+          "kind": "text",
+          "description": "例: 2026年9月26日(土) 〜 10月25日(日)",
+          "required": false
+        },
+        {
+          "fieldId": "note",
+          "name": "注記",
+          "kind": "text",
+          "description": "例: 各店舗名をタップ（クリック）すると詳細が開きます",
+          "required": false
+        }
+      ],
+      "fieldOrderByColumn": [
+        [
+          "label",
+          "place",
+          "period",
+          "note"
+        ]
+      ]
+    },
+    {
+      "fieldId": "venue",
+      "name": "会場",
+      "fields": [
+        {
+          "fieldId": "section",
+          "name": "区分名",
+          "kind": "text",
+          "description": "上の「展示区分」の区分名と同じ文字を入力。空欄なら先頭の区分に入ります",
+          "required": false
+        },
+        {
+          "fieldId": "name",
+          "name": "会場名",
+          "kind": "text",
+          "description": "例: 珈琲館 大和田店",
+          "required": true
+        },
+        {
+          "fieldId": "address",
+          "name": "住所",
+          "kind": "text",
+          "description": "例: 門真市野里町9-9",
+          "required": false
+        },
+        {
+          "fieldId": "hours",
+          "name": "営業時間・定休日など",
+          "kind": "textArea",
+          "description": "1 行ずつ改行して表示。例: 8:00〜20:00 年中無休",
+          "required": false
+        },
+        {
+          "fieldId": "instagram",
+          "name": "Instagram",
+          "kind": "text",
+          "description": "例: @アカウント名(プロフィールの URL でも可)。空欄ならリンクなし",
+          "required": false
+        },
+        {
+          "fieldId": "works",
+          "name": "展示作品(任意)",
+          "kind": "textArea",
+          "description": "1 行に 1 作品。例: 作家名/作品名",
+          "required": false
+        }
+      ],
+      "fieldOrderByColumn": [
+        [
+          "section",
+          "name",
+          "address",
+          "hours",
+          "instagram",
+          "works"
+        ]
+      ]
+    },
+    {
+      "fieldId": "special",
+      "name": "特別イベント",
+      "fields": [
+        {
+          "fieldId": "title",
+          "name": "内容",
+          "kind": "text",
+          "description": "例: ギャラリートーク（来場者交流会）",
+          "required": true
+        },
+        {
+          "fieldId": "place",
+          "name": "会場",
+          "kind": "text",
+          "description": "例: 森川ビル",
+          "required": false
+        },
+        {
+          "fieldId": "schedule",
+          "name": "日時",
+          "kind": "textArea",
+          "description": "1 行ずつ改行して表示",
+          "required": false
+        },
+        {
+          "fieldId": "note",
+          "name": "注記",
+          "kind": "text",
+          "description": "例: 予約不要・定員なし・参加費無料",
+          "required": false
+        }
+      ],
+      "fieldOrderByColumn": [
+        [
+          "title",
+          "place",
+          "schedule",
+          "note"
+        ]
+      ]
+    }
+  ]
+}

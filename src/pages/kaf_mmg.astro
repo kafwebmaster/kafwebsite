@@ -5,6 +5,8 @@ import Menubar from '../components/Menubar.astro';
 import Footer from '../components/Footer.astro';
 import { getSiteData } from '../lib/content.js';
 const data = await getSiteData();
+// 会場の詳細: 住所 → 営業時間など → 展示作品 (Instagram は最後にリンクで出す)
+const storeLines = (s) => [s.address, ...s.lines, ...(s.works?.length ? ['展示作品:', ...s.works] : [])].filter(Boolean);
 ---
 <!DOCTYPE html>
 <html lang="ja">
@@ -144,14 +146,14 @@ const data = await getSiteData();
                 <div class="logo-container">
                     <img src={data.images.flyerFull} alt={data.edition.displayNameShort} data-src-field="images.flyerFull" data-alt-field="edition.displayNameShort">
                 </div>
-                <p>{data.mmg.intro}</p>
+                {data.mmg.intro.map((t) => <p>{t}</p>)}
             </section>
 
             <section class="kaf-event-details">
                 <div class="kaf-section-title">
                     <span>イベントの詳細</span>
                 </div>
-                <p>{data.mmg.intro}</p>
+                {data.mmg.intro.map((t) => <p>{t}</p>)}
                 <table>
                     <tr>
                         <th>名称</th>
@@ -189,6 +191,8 @@ const data = await getSiteData();
         {data.mmg.contents.map((item) => <li>{item}</li>)}
     </ul>
 
+                {data.mmg.exhibition.length > 0 && (
+<Fragment>
                 <div class="kaf-sub-section-title">
                     <span>展示期間</span>
                 </div>
@@ -203,9 +207,8 @@ const data = await getSiteData();
                                     <details class="store">
                                         <summary>{s.name}</summary>
                                         <div class="store-detail">
-                                            {s.address}
-                                            {s.lines.map((line) => <><br />{line}</>)}
-                                            {s.instagram && <><br /><a href={`https://www.instagram.com/${s.instagram.replace('@', '')}/`} target="_blank" rel="noopener">Instagram: {s.instagram}</a></>}
+                                            {storeLines(s).map((line, i) => <>{i > 0 && <br />}{line}</>)}
+                                            {s.instagram && <>{storeLines(s).length > 0 && <br />}<a href={`https://www.instagram.com/${s.instagram.replace('@', '')}/`} target="_blank" rel="noopener">Instagram: {s.instagram}</a></>}
                                         </div>
                                     </details>
                                 ))}
@@ -213,25 +216,35 @@ const data = await getSiteData();
                         </tr>
                     ))}
                 </table>
+</Fragment>
+                )}
 
+                {data.mmg.specials.length > 0 && (
+<Fragment>
                 <div class="kaf-sub-section-title">
                     <span>開催期間中スペシャルイベント</span>
                 </div>
+                {data.mmg.specials.map((ev) => (
+<Fragment>
                 <table>
                     <tr>
                         <th>内容</th>
-                        <td>{data.mmg.galleryTalk.title}</td>
+                        <td>{ev.title}</td>
                     </tr>
-                    <tr>
+                    {ev.venue && <tr>
                         <th>会場</th>
-                        <td>{data.mmg.galleryTalk.venue}</td>
-                    </tr>
-                    <tr>
+                        <td>{ev.venue}</td>
+                    </tr>}
+                    {ev.schedule.length > 0 && <tr>
                         <th>日時</th>
-                        <td>{data.mmg.galleryTalk.schedule.map((line, i) => <>{i > 0 && <br />}{line}</>)}</td>
-                    </tr>
+                        <td>{ev.schedule.map((line, i) => <>{i > 0 && <br />}{line}</>)}</td>
+                    </tr>}
                 </table>
-                <p>{data.mmg.galleryTalk.note}</p>
+                {ev.note && <p>{ev.note}</p>}
+</Fragment>
+                ))}
+</Fragment>
+                )}
             </section>
 
             <!-- ギャラリーセクションをここに追加 -->
