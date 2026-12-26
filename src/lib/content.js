@@ -512,12 +512,119 @@ export async function getArchiveSplit() {
     };
 }
 
+// ===== コンテスト受賞作品 (microCMS contests) =====
+
+// 複数行テキスト → 段落の配列。行頭の全角スペース (字下げ) は残し、空行は捨てる
+const paragraphsOf = (v) => String(v ?? '').split(/\r?\n/).map((l) => l.trimEnd()).filter((l) => l.trim());
+const textOf = (v) => String(v ?? '').trim();
+// 審査員の苗字と名前の間は半角スペースに揃える (委員会の表記ルール)
+const personNameOf = (v) => textOf(v).replace(/[\s\u3000]+/g, ' ');
+
+// contests API の生データ → 受賞作品ページ 1 件ずつの正規化済みデータ (公開が新しい順に先勝ち)。
+// 年が不正・受賞作品が 0 件のものは「準備中」とみなして除外する (除外した大会は静的ページがあればそれを出す)
+export function mapContests(contents, manifest = {}) {
+    const seen = new Map();
+    const byNewest = [...contents].sort((a, b) =>
+        String(b.publishedAt ?? '').localeCompare(String(a.publishedAt ?? '')));
+    for (const item of byNewest) {
+        const { year } = item;
+        if (!Number.isInteger(year) || year <= 0) {
+            console.warn(`[content] contests: 開催年が正の整数ではないため除外します (year=${year}, title=${item.title})`);
+            continue;
+        }
+        const awards = (Array.isArray(item.awards) ? item.awards : []).filter(Boolean).map((a) => ({
+            // 「」はページ側で付けるので、入力されていても二重にしない
+            awardName: textOf(a.awardName).replace(/^「([^「」]*)」$/, '$1'),
+            artist: textOf(a.artist),
+            workTitle: textOf(a.workTitle),
+            images: (Array.isArray(a.images) ? a.images : []).map((i) => resolveMedia(i, manifest, null)).filter(Boolean),
+            comment: paragraphsOf(a.comment),
+        })).filter((a) => a.awardName || a.artist || a.workTitle || a.images.length);
+        if (awards.length === 0) {
+            console.warn(`[content] contests: 受賞作品が未登録のため準備中として除外します (year=${year}, title=${item.title})`);
+            continue;
+        }
+        if (editionNumberOf(item.title) == null) {
+            console.warn(`[content] contests: 大会名から大会番号を導出できないため開催年をキーにします (year=${year}, title=${item.title})`);
+        }
+        const slug = slugOf(item.title, year);
+        if (seen.has(slug)) {
+            console.warn(`[content] contests: ${slug} が重複しています。公開が新しい方を採用します (除外: year=${year}, title=${item.title})`);
+            continue;
+        }
+        const shortName = shortNameOf(item.title, year);
+        seen.set(slug, {
+            slug, year,
+            title: textOf(item.title),
+            shortName,
+            contestTitle: textOf(item.contestTitle) || `KADOMA ART FES CONTEST ${shortName} 受賞作品`,
+            page: `/contest/${slug}.html`,
+            thumb: resolveMedia(item.thumb, manifest, null) ?? awards.find((a) => a.images.length)?.images[0] ?? null,
+            awards,
+            judges: (Array.isArray(item.judges) ? item.judges : []).filter(Boolean).map((j) => ({
+                role: textOf(j.role),
+                name: personNameOf(j.name),
+                kana: personNameOf(j.kana),
+                photo: resolveMedia(j.photo, manifest, null),
+                profile: paragraphsOf(j.profile),
+                message: paragraphsOf(j.message),
+            })).filter((j) => j.name),
+        });
+    }
+    return [...seen.values()];
+}
+
+// site.json の台帳のうち、静的ページのファイルが実在する行だけを返す (ビルド失敗と 404 リンクの防止)
+export function staticContestsOf(ledger = []) {
+    return ledger.map((c) => ({ ...c, slug: String(c?.slug ?? '').toLowerCase() })).filter((c) => {
+        const ok = /^[a-z0-9-]+$/.test(c.slug) && fs.existsSync(fromRoot(`src/contest-static/${c.slug}.astro`));
+        if (!ok) console.warn(`[content] contests 台帳: 静的ページ src/contest-static/${c.slug}.astro が無い行を無視します`);
+        return ok;
+    });
+}
+
+// CMS の大会を優先し、CMS に無い大会は site.json の台帳 (静的ページ) を使う
+export function mergeContests(cmsContests, ledger = []) {
+    const inCms = new Set(cmsContests.map((c) => c.slug));
+    return [...cmsContests, ...ledger.filter((c) => !inCms.has(String(c?.slug ?? '').toLowerCase()))];
+}
+
+let contestsCache = null;
+
+// CMS の受賞作品 (正規化済み)。CONTESTS_FIXTURE はテスト用。
+// CMS にしか無い大会 (KAF7 以降) は取得に失敗するとページが出せないため、数回取り直す
+export async function getCmsContests() {
+    if (contestsCache) return contestsCache;
+    const fixture = process.env.CONTESTS_FIXTURE;
+    if (fixture) {
+        contestsCache = mapContests(JSON.parse(fs.readFileSync(fixture, 'utf8')), loadAssetManifest());
+        return contestsCache;
+    }
+    const { domain, apiKey } = env();
+    if (!domain || !apiKey) return (contestsCache = []);
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const res = await fetchCms(domain, apiKey, 'contests', '?limit=100');
+            contestsCache = mapContests(res.contents ?? [], loadAssetManifest());
+            console.log(`[content] contests を取得しました (有効 ${contestsCache.length} 件)`);
+            return contestsCache;
+        } catch (e) {
+            const retry = attempt < 3 && !/HTTP 4(?!29)/.test(e.message);
+            if (!retry) {
+                console.warn(`[content] contests の取得に失敗したため静的ページだけで続行します: ${e.message}`);
+                return (contestsCache = []);
+            }
+            await new Promise((r) => setTimeout(r, attempt * 1000));
+        }
+    }
+}
+
 // ===== 大会別アーカイブ索引 (イベント風景 + コンテスト受賞作品) =====
 //
 // アーカイブ一覧は「大会 (年号) が親、その中にコンテスト受賞作品 / イベント風景」の形。
 // 2 つの情報源を大会番号 (slug: "kaf5") で突き合わせて 1 つの索引にする。
 //   - イベント風景: microCMS editions-archive (写真あり = 有効。上の mapArchives と同じ)
-//   - コンテスト受賞作品: site.json の contests 台帳 (静的ページ /contest/{slug}.html)
+//   - コンテスト受賞作品: microCMS contests (優先) + site.json の contests 台帳 (静的ページ)。/contest/{slug}.html
 // 片方にしかない大会も索引に載る (2024 は受賞作品のみ、KAF6 は写真のみ、など)。
 // 年・大会名は CMS の値を優先し、無ければ台帳の値を使う。
 // 「最新」はメニューの訴求枠 = CMS の最新大会 (写真あり) で、一覧には載せない (重複を避ける)。
@@ -569,7 +676,7 @@ export function splitArchiveIndex(editions, latest, site = {}) {
     if (site.contest?.winnersMenu) {
         const cur = editions.find((e) => e.slug === currentSlug);
         if (cur?.contest) featuredContest = cur;
-        else console.warn(`[content] contest_winnersMenu がオンですが、現在大会 (${currentSlug}) の受賞作品ページが contests 台帳にありません。メニューには出しません`);
+        else console.warn(`[content] contest_winnersMenu がオンですが、現在大会 (${currentSlug}) の受賞作品が CMS にも contests 台帳にもありません。メニューには出しません`);
     }
     const past = editions
         .map((e) => ({
@@ -582,8 +689,8 @@ export function splitArchiveIndex(editions, latest, site = {}) {
 }
 
 export async function getArchiveIndex() {
-    const [archives, site] = await Promise.all([getArchives(), getSiteData()]);
-    const editions = mergeEditions(archives, site.contests ?? []);
+    const [archives, site, cmsContests] = await Promise.all([getArchives(), getSiteData(), getCmsContests()]);
+    const editions = mergeEditions(archives, mergeContests(cmsContests, staticContestsOf(site.contests)));
     const latest = archives[0] ?? null;
     return {
         editions,

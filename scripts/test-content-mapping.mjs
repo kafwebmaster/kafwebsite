@@ -5,7 +5,7 @@
 //        site.json と同じ入れ子構造に正しく復元されることを、実キー無しで保証する
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapSponsors, mapArchives, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
+import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapSponsors, mapArchives, mapContests, mergeContests, staticContestsOf, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
 
 const local = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8'));
 
@@ -322,7 +322,7 @@ assert.deepEqual(onlyContests.map(e => e.slug), ['kaf5', 'kaf4']);
 }
 // site.json の台帳: page に対応するページと thumb の実ファイルが存在する (追加時の置き忘れ防止)
 for (const c of local.contests) {
-    assert.ok(fs.existsSync(`src/pages/contest/${c.slug}.astro`), `contests: ${c.slug} のページ src/pages/contest/${c.slug}.astro が無い`);
+    assert.ok(fs.existsSync(`src/contest-static/${c.slug}.astro`), `contests: ${c.slug} のページ src/contest-static/${c.slug}.astro が無い`);
     assert.equal(c.page, `/contest/${c.slug}.html`, `contests: ${c.slug} の page は /contest/${c.slug}.html のはず`);
     if (c.thumb) assert.ok(fs.existsSync(`public${c.thumb}`), `contests: ${c.slug} の thumb ${c.thumb} が無い`);
 }
@@ -360,5 +360,41 @@ console.log('OK 9: 大会別アーカイブ索引 → CMS と contests 台帳の
     assert.deepEqual(r.past.map(e => e.slug), ['kaf5', 'kaf4']);
 }
 console.log('OK 10: 訴求枠 (写真の最新大会 / 受賞作品メニュー) とアーカイブ一覧の振り分け');
+
+// --- 9. コンテスト受賞作品 (microCMS contests) ---
+{
+    const warned = []; const orig = console.warn; console.warn = (m) => warned.push(String(m));
+    const award = { fieldId: 'award', awardName: '「審査委員長賞」', artist: ' 作家 ', workTitle: '作品', images: [{ url: 'https://x/a.jpg' }, { url: 'https://x/b.jpg' }] };
+    const got = mapContests([
+        { title: 'KADOMA ART FES 5', year: 2026, publishedAt: '2026-12-01', awards: [award],
+          judges: [{ fieldId: 'judge', role: '審査委員長', name: '宮脇　修一', kana: 'みやわき　しゅういち', profile: '一行目\n　字下げ\n\n三行目' }, { fieldId: 'judge' }] },
+        { title: 'KADOMA ART FES 5', year: 2026, publishedAt: '2026-11-01', awards: [award] },   // 重複 (古い方)
+        { title: 'KADOMA ART FES 7', year: 2027, publishedAt: '2026-12-02' },                     // 受賞作品なし = 準備中
+        { title: 'KADOMA ART FES 8', year: null, publishedAt: '2026-12-02', awards: [award] },
+    ], { 'https://x/a.jpg': '/cms-assets/a.jpg' });
+    console.warn = orig;
+    assert.deepEqual(got.map((c) => c.slug), ['kaf5']);
+    assert.equal(warned.length, 3);
+    const [c] = got;
+    assert.equal(c.page, '/contest/kaf5.html');
+    assert.equal(c.contestTitle, 'KADOMA ART FES CONTEST KAF5 受賞作品', '未入力なら自動');
+    assert.equal(c.thumb, '/cms-assets/a.jpg', 'サムネイル未設定は最初の作品画像');
+    assert.deepEqual(c.awards[0], { awardName: '審査委員長賞', artist: '作家', workTitle: '作品', images: ['/cms-assets/a.jpg', 'https://x/b.jpg'], comment: [] });
+    assert.equal(c.judges.length, 1);
+    assert.equal(c.judges[0].name, '宮脇 修一'); assert.equal(c.judges[0].kana, 'みやわき しゅういち');
+    assert.deepEqual(c.judges[0].profile, ['一行目', '　字下げ', '三行目']);
+    // CMS を優先し、CMS に無い大会は台帳
+    const m = mergeContests(got, contests);
+    assert.deepEqual(m.map((x) => [x.slug, !!x.awards]), [['kaf5', true], ['kaf4', false], ['', false]]);
+    assert.deepEqual(mergeContests([], contests), contests, 'CMS 0 件なら台帳のまま');
+    // 台帳の不正な行 (ファイルなし・slug なし) は無視し、大文字は小文字に揃える
+    console.warn = () => {};
+    assert.deepEqual(staticContestsOf([{ slug: 'KAF5' }, { slug: 'kaf99' }, {}]).map((x) => x.slug), ['kaf5']);
+    // 壊れた入力 (null の行・画像だけの賞)
+    const [w] = mapContests([{ title: 'KADOMA ART FES 7', year: 2027, awards: [null, { images: [{ url: 'https://x/a.jpg' }] }], judges: [null] }]);
+    console.warn = orig;
+    assert.equal(w.slug, 'kaf7'); assert.equal(w.awards.length, 1); assert.equal(w.judges.length, 0);
+}
+console.log('OK 11: contests (CMS) の正規化 / CMS 優先・無い大会は静的ページ');
 
 console.log('\n全テスト合格 (archives 含む)');

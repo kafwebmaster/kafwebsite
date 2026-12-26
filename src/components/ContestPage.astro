@@ -1,0 +1,261 @@
+---
+// コンテスト受賞作品ページのひな形 (microCMS contests の 1 件 = 1 ページ)。
+// 見た目は静的ページ (src/contest-static/kaf5.astro) と同じ。
+// 「」・作家名と作品名の間の「/」・審査員の (ふりがな) はここで付ける
+import DevBanner from './DevBanner.astro';
+import HeaderSub from './HeaderSub.astro';
+import Menubar from './Menubar.astro';
+import Footer from './Footer.astro';
+import ProfileMore from './ProfileMore.astro';
+import { getSiteData, getArchiveIndex } from '../lib/content.js';
+const { contest } = Astro.props;
+const data = await getSiteData();
+// この大会のイベント風景ページ (あれば) への相互リンク用
+const edition = (await getArchiveIndex()).bySlug[contest.slug];
+const eventPage = edition?.event ? `/archive/${edition.event.slug}.html` : null;
+const captionOf = (a) => [a.artist, a.workTitle].filter(Boolean).join('/');
+const judgeLabel = (j) => [j.role, j.name].filter(Boolean).join('　');
+---
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <title>KADOMA ART FES - 門真のまちをアートで染めよう</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="大和田・古川橋駅前で行われる門真最大級アートイベントKADOMA ART FES">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/sub-page.css">
+ <style is:inline>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .award-entry {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .award-entry img {
+            width: 100%;
+            max-width: 300px; /* 画像の最大幅を指定 */
+            height: auto;
+            border-radius: 8px; /* 画像の角を丸める（オプション） */
+            display: block;
+            margin-bottom: 15px; /* 画像とテキストの間にスペースを追加 */
+        }
+
+        .award-entry p {
+            font-size: 1rem;
+            line-height: 1.4; /* 行間を広くして読みやすくする */
+            margin: 0 20px; /* 余白を追加して、テキストが画面の端に寄らないようにする */
+        }
+
+        @media (max-width: 767px) {
+            .award-entry {
+                width: 100%;
+            }
+
+            .award-entry img {
+                max-width: 100%; /* モバイルでは画像の幅を100%にする */
+            }
+
+            .award-entry p {
+                font-size: 0.9rem;
+                margin-top: 10px; /* 画像との間に余白を追加 */
+                line-height: 1.5; /* 行間を少し広くする */
+            }
+        }
+
+    .left-align p {
+        text-align: left;
+        line-height: 1.1; /* 行間を狭くする */
+	 margin: 7px 0; /* マージンを狭くする */
+    }
+
+    .profile-section img {
+        display: block;
+        margin: 20px auto; /* 画像の上下と中央にマージンを追加 */
+    }
+    .profile-section h3 {
+        margin-top: 20px; /* h3の上部にマージンを追加 */
+        margin-bottom: 10px; /* h3の下部にマージンを追加 */
+    }
+.profile-section p {
+        margin-top: 10px; /* pタグの上部にマージンを追加 */
+        margin-bottom: 10px; /* pタグの下部にマージンを追加 */
+    }
+
+    /* --- 2026-11 レイアウト調整 (ユーザー指示: 審査員写真を小さく円形に / 本文に余白) --- */
+    /* 受賞作品・審査員・展示情報のブロック幅を揃え、画面端に文字が寄らないよう左右に余白を取る */
+    .award-entry,
+    .left-align {
+        max-width: 760px;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: clamp(16px, 5vw, 40px);
+        padding-right: clamp(16px, 5vw, 40px);
+        box-sizing: border-box;
+    }
+    .award-entry p {
+        margin: 0;
+        line-height: 1.6;
+    }
+    .left-align p {
+        line-height: 1.7;
+        margin: 0.5em 0;
+    }
+    /* 審査員: 写真は紹介文の上に小さく円形。名前は写真の下に中央揃え */
+    .profile-section {
+        margin: 48px 0;
+        text-align: left;
+    }
+    .profile-section img {
+        display: block;
+        width: 160px;
+        height: 160px;
+        object-fit: cover;
+        object-position: 50% 12%;   /* 顔が写真の上寄りにあるため、頭が切れないよう上側を基準に切り抜く */
+        border-radius: 50%;
+        margin: 0 auto 12px;
+    }
+    .profile-section h3 {
+        text-align: center;
+        margin: 0 0 16px;
+    }
+    @media (max-width: 767px) {
+        .profile-section img {
+            width: 128px;
+            height: 128px;
+        }
+    }
+    </style>
+
+</head>
+
+<body class="home">
+    <div id="container">
+
+        <!-- header(include) -->
+        <HeaderSub base="/" />
+
+        <main>
+            <section class="bg1">
+
+                <h2 class="h2-right">
+                    <span class="hosoku fade-in-text pc">Contest Award</span>
+                    <span class="hosoku fade-in-text sp">Contest</span><span class="hosoku fade-in-text sp">Award</span>
+                    <span class="blur">コンテスト受賞作品一覧</span>
+                </h2>
+	<dd><a href="/archive_contest.html">ARCHIVE：コンテスト受賞作品一覧へ</a></dd>
+	{eventPage && <dd><a href={eventPage}>{edition.shortName}イベント風景Photoギャラリー</a></dd>}
+                <p></p>
+            </section>
+            <section class="bg2">
+                <span class="hosoku">{contest.contestTitle}</span>
+{contest.awards.map((a) => (
+<Fragment>
+{a.awardName && <h2>「{a.awardName}」</h2>}
+<div class="award-entry">
+  {a.images.map((src) => (
+  <a href={src} data-lightbox="award" data-title={a.awardName}>
+    <img src={src} alt={captionOf(a)}>
+  </a>
+  ))}
+  <p>{captionOf(a)}</p>
+  {a.comment.map((t) => <p>{t}</p>)}
+</div>
+</Fragment>
+))}
+{contest.judges.length > 0 && (
+<Fragment>
+<hr>
+
+  <span class="hosoku">審査員メッセージ/プロフィール</span>
+
+		<div class="left-align">
+{contest.judges.map((j) => (
+			<div class="profile-section">
+				{j.photo && <img src={j.photo} alt={judgeLabel(j)}>}
+				<h3>{judgeLabel(j)}{j.kana && `(${j.kana})`}</h3>
+				{j.profile.map((t) => <p>{t}</p>)}
+				{j.profile.length > 0 && j.message.length > 0 && <Fragment><br><br></Fragment>}
+				{j.message.map((t) => <p>{t}</p>)}
+			</div>
+))}
+		</div>
+</Fragment>
+)}
+            </section>
+        </main>
+    </div>
+    <!--/#container-->
+
+                <div id="grayDisplay"></div>
+
+        <!--footer(include)-->
+        <Footer data={data} base="/" />
+
+    <!--ページの上部へ戻るボタン-->
+    <div class="pagetop"><a href="#"><i class="fas fa-angle-double-up"></i></a></div>
+
+    <!--開閉ブロック(include)-->
+    <!-- メニュー内容を修正する場合は、includeHTML/menubar.htmlを修正してください。 -->
+    <Menubar data={data} base="/" />
+
+    <!--開閉ボタン（ハンバーガーアイコン）-->
+    <div id="menubar_hdr_inner">
+        <div id="menubar_hdr">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <!--jQueryの読み込み-->
+    <script is:inline src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+    <!--lightbox用jsファイルの読み込み-->
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.10.0/js/lightbox-plus-jquery.min.js"></script>
+
+    <!--Swiper-->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script is:inline src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <!--スライドショー（slick）-->
+    <script is:inline src="https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js"></script>
+    <script is:inline src="/js/slick-thumbnail.js"></script>
+    <script is:inline src="/js/slick.js"></script>
+
+    <!--パララックス（inview）-->
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/protonet-jquery.inview/1.1.2/jquery.inview.min.js"></script>
+    <script is:inline src="/js/jquery.inview_set.js"></script>
+
+    <!--このテンプレート専用のスクリプト-->
+    <script is:inline src="/js/main.js"></script>
+
+    <!--ロゴアニメーション-->
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/vivus/0.4.6/vivus.min.js"></script>
+    <script is:inline>
+        new Vivus('svg-logo', {
+            start: 'autostart',
+            type: 'scenario-sync',
+            duration: 150,
+            forceRender: false,
+        });
+    </script>
+
+
+    <!--審査員プロフィールの「続きを見る」-->
+    <ProfileMore />
+
+    <DevBanner />
+</body>
+
+</html>

@@ -1,0 +1,170 @@
+{
+  "apiFields": [
+    {
+      "fieldId": "title",
+      "name": "大会名(正式)",
+      "kind": "text",
+      "description": "必ず「KADOMA ART FES 7」の形式(半角英数)。番号からメニュー表示(KAF7)とページ URL(/contest/kaf7.html)を作ります",
+      "required": true
+    },
+    {
+      "fieldId": "year",
+      "name": "開催年",
+      "kind": "number",
+      "description": "展示を行う年(西暦)。例: 2027",
+      "required": true
+    },
+    {
+      "fieldId": "contestTitle",
+      "name": "コンテスト名(ページ見出し)",
+      "kind": "text",
+      "description": "例: KADOMA ART FES CONTEST KAF7 受賞作品",
+      "required": false
+    },
+    {
+      "fieldId": "thumb",
+      "name": "一覧用サムネイル",
+      "kind": "media",
+      "description": "「過去のコンテスト受賞作品」一覧のカードに使う画像。未設定なら最初の受賞作品の画像",
+      "required": false
+    },
+    {
+      "fieldId": "awards",
+      "name": "受賞作品",
+      "kind": "repeater",
+      "description": "上から掲載順。「賞」を追加して 1 作品ずつ入力",
+      "required": false,
+      "customFieldIds": [
+        "award"
+      ]
+    },
+    {
+      "fieldId": "judges",
+      "name": "審査員",
+      "kind": "repeater",
+      "description": "上から掲載順。「審査員」を追加して 1 名ずつ入力",
+      "required": false,
+      "customFieldIds": [
+        "judge"
+      ]
+    },
+    {
+      "fieldId": "note",
+      "name": "備考",
+      "kind": "textArea",
+      "description": "サイトには出ません。メモ用",
+      "required": false
+    }
+  ],
+  "customFields": [
+    {
+      "fieldId": "award",
+      "name": "賞",
+      "fields": [
+        {
+          "fieldId": "awardName",
+          "name": "賞の名称",
+          "kind": "text",
+          "description": "例: 審査委員長賞(「」は不要)",
+          "required": true
+        },
+        {
+          "fieldId": "artist",
+          "name": "作家名",
+          "kind": "text",
+          "description": "サイトにそのまま載ります。作品名との間の「/」は自動で付くので入力不要",
+          "required": true
+        },
+        {
+          "fieldId": "workTitle",
+          "name": "作品名",
+          "kind": "text",
+          "description": "",
+          "required": true
+        },
+        {
+          "fieldId": "images",
+          "name": "作品画像",
+          "kind": "mediaList",
+          "description": "1〜2 枚。先頭から順に表示",
+          "required": false,
+          "mediaListLayout": "GRID_2"
+        },
+        {
+          "fieldId": "comment",
+          "name": "コメント(任意)",
+          "kind": "textArea",
+          "description": "講評など。空欄可",
+          "required": false
+        }
+      ],
+      "fieldOrderByColumn": [
+        [
+          "awardName",
+          "artist",
+          "workTitle",
+          "images",
+          "comment"
+        ]
+      ]
+    },
+    {
+      "fieldId": "judge",
+      "name": "審査員",
+      "fields": [
+        {
+          "fieldId": "role",
+          "name": "肩書き",
+          "kind": "text",
+          "description": "例: 審査委員長 / 門真市長(無ければ空欄)",
+          "required": false
+        },
+        {
+          "fieldId": "name",
+          "name": "氏名",
+          "kind": "text",
+          "description": "苗字と名前の間は半角スペース。例: 宮脇 修一",
+          "required": true
+        },
+        {
+          "fieldId": "kana",
+          "name": "ふりがな",
+          "kind": "text",
+          "description": "苗字と名前の間は半角スペース。例: みやわき しゅういち",
+          "required": false
+        },
+        {
+          "fieldId": "photo",
+          "name": "顔写真",
+          "kind": "media",
+          "description": "正方形に近い構図。サイトでは円形で小さく表示",
+          "required": false
+        },
+        {
+          "fieldId": "profile",
+          "name": "プロフィール",
+          "kind": "textArea",
+          "description": "段落ごとに改行。長い文章は先頭 100 字程度だけ表示され、残りは「続きを見る」で開きます",
+          "required": false
+        },
+        {
+          "fieldId": "message",
+          "name": "講評・メッセージ",
+          "kind": "textArea",
+          "description": "段落ごとに改行。空欄可",
+          "required": false
+        }
+      ],
+      "fieldOrderByColumn": [
+        [
+          "role",
+          "name",
+          "kana",
+          "photo",
+          "profile",
+          "message"
+        ]
+      ]
+    }
+  ]
+}
