@@ -8,6 +8,7 @@
 //   - site-settings の画像 9 フィールド (PDF はリポジトリ管理のため対象外)
 //   - editions-archive 全件の heroImage / gallery (保存先は archive/{year}/ 配下、
 //     ファイル名にアセット ID を含めて同名衝突を防ぐ)
+//   - contests 全件のサムネイル / 作品画像 / 審査員の写真 (保存先は contest/{コンテンツID}/ 配下)
 //
 // 転送量対策: 画像は imgix パラメータ (?w=1600&q=75) を付けて取得し、
 // 原寸ダウンロードを避ける。PDF はパラメータなし。
@@ -121,6 +122,21 @@ try {
     }
 } catch (e) {
     console.warn(`[sync-cms-assets] editions-archive の取得に失敗 (${e.message.replace(/^GET [^:]+: /, '')})。アーカイブ画像のミラーをスキップします`);
+}
+
+// --- contests (サムネイル / 作品画像 / 審査員の写真) ---
+try {
+    const res = await getJson('contests', '?limit=100');
+    for (const item of res.contents ?? []) {
+        const subdir = `contest/${item.id}`;
+        await mirror(mediaUrl(item.thumb), subdir, { isImage: true });
+        for (const a of item.awards ?? []) {
+            for (const i of a.images ?? []) await mirror(mediaUrl(i), subdir, { isImage: true });
+        }
+        for (const j of item.judges ?? []) await mirror(mediaUrl(j.photo), subdir, { isImage: true });
+    }
+} catch (e) {
+    console.warn(`[sync-cms-assets] contests の取得に失敗 (${e.message.replace(/^GET [^:]+: /, '')})。受賞作品の画像のミラーをスキップします`);
 }
 
 fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });

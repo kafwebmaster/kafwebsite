@@ -91,7 +91,8 @@ microCMS には **API スキーマの JSON インポート機能**があり、�
 | ① | `news` | リスト形式 | お知らせ / 活動報告 |
 | ② | `site-settings` | オブジェクト形式 | 年度依存の全設定(開催日・大会名など) |
 | ③ | `editions-archive` | リスト形式 | 過去大会アーカイブ【新機能】 |
-| ④ | `sponsors` | リスト形式 | 協賛一覧 |
+| ~~④~~ | ~~`sponsors`~~ | リスト形式 | 廃止(サイト設定の `support_sponsors` へ移行。5 章) |
+| ⑤ | `contests` | リスト形式 | コンテスト受賞作品(5b 章) |
 
 ---
 
@@ -146,7 +147,7 @@ microCMS の既定の並び順は「**登録(公開)が新しいものが先頭*
 2. **取得層が未入力項目を現行値で補完する**設計のため、CMS 側で必須にする
    意味がない。むしろ「一部だけ直して保存」ができる方が運用しやすい
 
-> `news` / `sponsors` / `editions-archive`(リスト形式)は POST で値ごと作成する
+> `news` / `editions-archive`(リスト形式)は POST で値ごと作成する
 > ため、必須設定を維持している(編集者の入力漏れ防止として有効)。
 
 ### 3-1. 大会情報(edition)
@@ -345,7 +346,7 @@ microCMS の既定の並び順は「**登録(公開)が新しいものが先頭*
   (URL が `/archive/2026.html` 形式になる)。同じ番号の重複登録は公開が新しい方が採用される
   (ビルドログに採用/除外の両方が出る)。番号の後ろに語が続く「KADOMA ART FES 7 CONTEST」は
   KAF7 と同じ大会として扱う (1 大会 = 1 登録)
-- Webhook は **4 API すべて** (site-settings / news / sponsors / editions-archive) に
+- Webhook は **全 API** (site-settings / news / editions-archive / contests) に
   設定すること。editions-archive に無いと、大会を登録しても自動反映されない
 - 管理画面で editions-archive の「ギャラリー画像」フィールドが**複数画像**として
   表示されているか、初回登録時に確認すること
@@ -370,18 +371,20 @@ microCMS の既定の並び順は「**登録(公開)が新しいものが先頭*
 | └ `image` | 作品画像 | 画像 |
 
 > 初期データとして KAF4(2024)を 1 件登録する(素材は既存の `2024gallery.html` /
-> `src/pages/contest/kaf4.astro`(旧 contest2024.html)から流用可能)。KAF1〜3 の遡及はオプション(別途見積)。
+> `src/contest-static/kaf4.astro`(旧 contest2024.html)から流用可能)。KAF1〜3 の遡及はオプション(別途見積)。
 
 ---
 
-## 5. API④ `sponsors`(リスト形式)
+## 5. 協賛者一覧(`site-settings` の `support_sponsors`)
 
-現行 `kaf_support.html` にハードコードされている協賛者 34 件を管理画面で編集可能にする。
+API の枠(無料プランは 5 個)を空けるため、旧 `sponsors` API から移行した(2026-12-26)。
 
-| フィールドID | 表示名 | 種類 | 必須 | 備考 |
-|---|---|---|---|---|
-| `name` | 協賛者名 | テキスト | ✅ | 例: 板垣治療院 |
-| `order` | 表示順 | 数値 | | 未指定なら登録順 |
+| フィールドID | 表示名 | 種類 | 備考 |
+|---|---|---|---|
+| `support_sponsors` | 協賛者一覧 | テキストエリア | 1 行 1 件・上から掲載順。空行は無視。空欄は `site.json` の `support.sponsors` |
+
+> ⚠️ 旧 `sponsors` API は、**この変更が本番(main)に出るまで削除しない**。
+> それ以前の本番は `sponsors` を取得しており、取得に 1 つでも失敗すると全体が site.json の値に戻る。
 
 ### 初期データ(34 件・現行の掲載順)
 
@@ -393,6 +396,28 @@ Studio Canaliy / smile campus / （株）創緑舎 / タルキ堂 / 地域猫見
 PAJERO / （株）beleef / フジイハウス産業（株） / ぶらっと / 本町ピーコック /
 益民山月庵 / （株）マルエイ工務店 / （有）三喜興産 / リサイクル工房 布くらふと /
 （株）Roots / 和謡会
+
+---
+
+## 5b. API⑤ `contests`(リスト形式)— コンテスト受賞作品
+
+大会ごとに 1 件(2026-12-26 追加)。スキーマは `docs/microcms-schemas/contests.json`(新規 API 作成時に取り込む)。
+無料プランの API 上限は 5 個。旧 `sponsors` を削除すると 1 枠空く。
+
+| フィールドID | 表示名 | 種類 | 備考 |
+|---|---|---|---|
+| `title` | 大会名(正式) | テキスト(必須) | `KADOMA ART FES 7` 形式。slug(`kaf7`)を導出 |
+| `year` | 開催年 | 数値(必須) | |
+| `contestTitle` | コンテスト名(ページ見出し) | テキスト | 未入力は「KADOMA ART FES CONTEST KAF◯ 受賞作品」 |
+| `thumb` | 一覧用サムネイル | 画像 | 未設定は最初の作品画像 |
+| `awards` | 受賞作品 | 繰り返し(`award`) | `awardName` / `artist` / `workTitle` / `images`(複数画像) / `comment` |
+| `judges` | 審査員 | 繰り返し(`judge`) | `role` / `name` / `kana` / `photo` / `profile` / `message` |
+| `note` | 備考 | テキストエリア | サイトには出ない |
+
+- 取得層は `content.js` の `mapContests` / `getCmsContests`、表示は `src/components/ContestPage.astro`
+- CMS に無い大会は `site.json` の `contests` 台帳にある静的ページ(`src/contest-static/`)を使う
+- 受賞作品が 0 件の登録は準備中とみなして出さない
+- 取得は最大 3 回試す。それでも失敗すると静的ページだけでビルドする(CMS にしか無い大会のページは、そのビルドでは出ない)
 
 ---
 

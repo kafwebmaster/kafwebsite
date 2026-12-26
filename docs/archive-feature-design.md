@@ -338,7 +338,7 @@ Swiper CDN を読まないページでは ReferenceError で後続処理
     「表示/非表示は CMS で制御したい」
 - `mapSiteSettings` のパススルーは、`news` / `sponsors` 以外の配列セクション(`contests`)も通すよう修正
 
-**次の大会(KAF7)の受賞作品ページを追加する手順**(案 A の間):
+**次の大会(KAF7)の受賞作品ページを追加する手順**(案 A の間。**現在は 14 章のとおり CMS 登録だけでよい**):
 
 1. `src/pages/contest/kaf5.astro` を `kaf7.astro` として複製し、内容を差し替える(slug は URL から自動で決まる)
 2. `site.json` の `contests` に 1 行追加(`slug` / `year` / `title` / `contestTitle` / `page` / `thumb`)
@@ -354,3 +354,13 @@ Swiper CDN を読まないページでは ReferenceError で後続処理
 
 **検証**: test-content-mapping OK 9(索引の突き合わせ)。CMS 未接続ビルドで一覧に KAF5/KAF4 カード(受賞作品のみ)と
 メニュー「アーカイブ」が出ること、KAF5+KAF6 フィクスチャで KAF6 が訴求枠・KAF5 が両ボタン付きカードになること、転送 6 行を確認。
+
+## 14. v5: 受賞作品の CMS 化(2026-12-26・案 C を採用)
+
+MTG(2026-11-14)の決定により、13 章の案 B(JSON 化)ではなく案 C(microCMS `contests` API)を採用した。
+
+- `/contest/[slug].astro` が 1 本で全大会を出す。CMS に公開済みの大会は `ContestPage.astro`、無い大会は `src/contest-static/{slug}.astro`
+- 静的ページを `src/pages/` から移したのは、Astro が静的ルートを動的ルートより優先し、CMS へ切り替わらないため
+- KAF7 以降は CMS に登録するだけでよい(13 章の「追加する手順」は不要になった)
+- 2024(KAF4)は審査員欄に多数のリンクがあり、CMS のテキストエリアでは再現できないため静的のまま残す
+- スキーマと入力項目は `docs/microcms-schema.md` 5b 章

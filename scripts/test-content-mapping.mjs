@@ -5,7 +5,7 @@
 //        site.json と同じ入れ子構造に正しく復元されることを、実キー無しで保証する
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapSponsors, mapArchives, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
+import { resolveSitePdf, committeeNameOf, mapSiteSettings, mapNews, mapArchives, mapContests, mergeContests, staticContestsOf, mergeEditions, splitArchiveIndex, shortNameOf, slugOf, editionNumberOf, toTextArea, parseRules } from '../src/lib/content.js';
 
 const local = JSON.parse(fs.readFileSync('src/data/site.json', 'utf8'));
 
@@ -37,7 +37,7 @@ const RENAMES = {
 };
 const mock = {};
 for (const [section, obj] of Object.entries(local)) {
-    if (section === 'news' || section === 'sponsors') continue;
+    if (section === 'news') continue;
     for (const [key, value] of Object.entries(obj)) {
         const cmsId = RENAMES[`${section}.${key}`] ?? `${section}_${key}`;
         if (cmsId === 'contest_entryPdf') {
@@ -61,7 +61,7 @@ const manifest = Object.fromEntries(
 );
 const mapped = mapSiteSettings(mock, local, manifest);
 for (const [section, obj] of Object.entries(local)) {
-    if (section === 'news' || section === 'sponsors' || section === 'images') continue;
+    if (section === 'news' || section === 'images') continue;
     if (section === 'contest') {
         const { entryPdf, ...rest } = obj;
         for (const k of Object.keys(rest)) assert.deepEqual(mapped.contest[k], obj[k], `contest.${k}`);
@@ -108,15 +108,14 @@ const newsMock = local.news.map(n => ({
 assert.deepEqual(mapNews(newsMock), local.news);
 console.log('OK 3: news → select 配列の展開・空リンクの null 化を含め同形');
 
-// --- 3. sponsors ---
-const sponsorsMock = local.sponsors.map(s => ({ name: s.name }));
-assert.deepEqual(mapSponsors(sponsorsMock), local.sponsors);
-// order 指定は登録順に優先する
-const ordered = mapSponsors([
-    { name: 'B' }, { name: 'A', order: 1 }, { name: 'C', order: 2 },
-]);
-assert.deepEqual(ordered.map(s => s.name), ['A', 'C', 'B']);
-console.log('OK 4: sponsors → 登録順維持 / order 指定は優先');
+// --- 3. 協賛者一覧 (サイト設定のテキストエリア。1 行 1 件) ---
+{
+    const s = (v) => mapSiteSettings({ support_sponsors: v }, local, {}).support;
+    assert.deepEqual(s('B社\r\n\n 珈琲館 大和田店 \nA社\n').sponsors, ['B社', '珈琲館 大和田店', 'A社'], '入力順・空行は無視・名前の中の空白は残す');
+    assert.deepEqual(s('').sponsors, local.support.sponsors, '空欄は site.json の一覧');
+    assert.equal(s('A社').appeal, local.support.appeal, 'support の他のキーは site.json のまま');
+}
+console.log('OK 4: 協賛者一覧 → 1 行 1 件・入力順 / 空欄は site.json');
 
 // --- 4. FIELD_MAP に無いキー (JSON のみで管理) のパススルー ---
 // siteText や contest の配列項目は CMS 側にフィールドが無いため、
@@ -322,7 +321,7 @@ assert.deepEqual(onlyContests.map(e => e.slug), ['kaf5', 'kaf4']);
 }
 // site.json の台帳: page に対応するページと thumb の実ファイルが存在する (追加時の置き忘れ防止)
 for (const c of local.contests) {
-    assert.ok(fs.existsSync(`src/pages/contest/${c.slug}.astro`), `contests: ${c.slug} のページ src/pages/contest/${c.slug}.astro が無い`);
+    assert.ok(fs.existsSync(`src/contest-static/${c.slug}.astro`), `contests: ${c.slug} のページ src/contest-static/${c.slug}.astro が無い`);
     assert.equal(c.page, `/contest/${c.slug}.html`, `contests: ${c.slug} の page は /contest/${c.slug}.html のはず`);
     if (c.thumb) assert.ok(fs.existsSync(`public${c.thumb}`), `contests: ${c.slug} の thumb ${c.thumb} が無い`);
 }
@@ -360,5 +359,41 @@ console.log('OK 9: 大会別アーカイブ索引 → CMS と contests 台帳の
     assert.deepEqual(r.past.map(e => e.slug), ['kaf5', 'kaf4']);
 }
 console.log('OK 10: 訴求枠 (写真の最新大会 / 受賞作品メニュー) とアーカイブ一覧の振り分け');
+
+// --- 9. コンテスト受賞作品 (microCMS contests) ---
+{
+    const warned = []; const orig = console.warn; console.warn = (m) => warned.push(String(m));
+    const award = { fieldId: 'award', awardName: '「審査委員長賞」', artist: ' 作家 ', workTitle: '作品', images: [{ url: 'https://x/a.jpg' }, { url: 'https://x/b.jpg' }] };
+    const got = mapContests([
+        { title: 'KADOMA ART FES 5', year: 2026, publishedAt: '2026-12-01', awards: [award],
+          judges: [{ fieldId: 'judge', role: '審査委員長', name: '宮脇　修一', kana: 'みやわき　しゅういち', profile: '一行目\n　字下げ\n\n三行目' }, { fieldId: 'judge' }] },
+        { title: 'KADOMA ART FES 5', year: 2026, publishedAt: '2026-11-01', awards: [award] },   // 重複 (古い方)
+        { title: 'KADOMA ART FES 7', year: 2027, publishedAt: '2026-12-02' },                     // 受賞作品なし = 準備中
+        { title: 'KADOMA ART FES 8', year: null, publishedAt: '2026-12-02', awards: [award] },
+    ], { 'https://x/a.jpg': '/cms-assets/a.jpg' });
+    console.warn = orig;
+    assert.deepEqual(got.map((c) => c.slug), ['kaf5']);
+    assert.equal(warned.length, 3);
+    const [c] = got;
+    assert.equal(c.page, '/contest/kaf5.html');
+    assert.equal(c.contestTitle, 'KADOMA ART FES CONTEST KAF5 受賞作品', '未入力なら自動');
+    assert.equal(c.thumb, '/cms-assets/a.jpg', 'サムネイル未設定は最初の作品画像');
+    assert.deepEqual(c.awards[0], { awardName: '審査委員長賞', artist: '作家', workTitle: '作品', images: ['/cms-assets/a.jpg', 'https://x/b.jpg'], comment: [] });
+    assert.equal(c.judges.length, 1);
+    assert.equal(c.judges[0].name, '宮脇 修一'); assert.equal(c.judges[0].kana, 'みやわき しゅういち');
+    assert.deepEqual(c.judges[0].profile, ['一行目', '　字下げ', '三行目']);
+    // CMS を優先し、CMS に無い大会は台帳
+    const m = mergeContests(got, contests);
+    assert.deepEqual(m.map((x) => [x.slug, !!x.awards]), [['kaf5', true], ['kaf4', false], ['', false]]);
+    assert.deepEqual(mergeContests([], contests), contests, 'CMS 0 件なら台帳のまま');
+    // 台帳の不正な行 (ファイルなし・slug なし) は無視し、大文字は小文字に揃える
+    console.warn = () => {};
+    assert.deepEqual(staticContestsOf([{ slug: 'KAF5' }, { slug: 'kaf99' }, {}]).map((x) => x.slug), ['kaf5']);
+    // 壊れた入力 (null の行・画像だけの賞)
+    const [w] = mapContests([{ title: 'KADOMA ART FES 7', year: 2027, awards: [null, { images: [{ url: 'https://x/a.jpg' }] }], judges: [null] }]);
+    console.warn = orig;
+    assert.equal(w.slug, 'kaf7'); assert.equal(w.awards.length, 1); assert.equal(w.judges.length, 0);
+}
+console.log('OK 11: contests (CMS) の正規化 / CMS 優先・無い大会は静的ページ');
 
 console.log('\n全テスト合格 (archives 含む)');
